@@ -2,8 +2,10 @@ package com.seventv.stickers.ui.explore
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.DownloadedEmoteAsset
 import com.seventv.stickers.core.network.model.SevenTvEmote
@@ -201,7 +203,7 @@ class ExploreViewModelTest {
 
         val searchResults = viewModel.uiState.value.searchResults
         assertTrue(searchResults is SearchResultsState.Error)
-        assertEquals("Server Error", (searchResults as SearchResultsState.Error).message)
+        assertEquals(UiText.DynamicString("Server Error"), (searchResults as SearchResultsState.Error).message)
     }
 
     @Test
@@ -647,7 +649,10 @@ class ExploreViewModelTest {
         assertFalse(viewModel.uiState.value.isAddToExistingPackDialogOpen)
         assertFalse(viewModel.uiState.value.isAddingToPack)
         assertEquals(listOf(emote3), viewModel.uiState.value.draftEmotes)
-        assertEquals("¡2 stickers añadidos a \"Target Pack\"!", viewModel.uiState.value.addToPackSuccessMessage)
+        assertEquals(
+            UiText.PluralResource(R.plurals.add_to_pack_success, 2, 2, "Target Pack"),
+            viewModel.uiState.value.addToPackSuccessMessage
+        )
         org.junit.Assert.assertNull(viewModel.uiState.value.addToPackErrorMessage)
 
         viewModel.onClearAddToPackMessages()
@@ -669,7 +674,10 @@ class ExploreViewModelTest {
 
         assertFalse(viewModel.uiState.value.isAddingToPack)
         assertEquals(listOf(emote1), viewModel.uiState.value.draftEmotes)
-        assertEquals("El paquete supera el límite de 30 stickers (actual: 31)", viewModel.uiState.value.addToPackErrorMessage)
+        assertEquals(
+            UiText.StringResource(R.string.error_exceeds_pack_limit, 30, 31),
+            viewModel.uiState.value.addToPackErrorMessage
+        )
         org.junit.Assert.assertNull(viewModel.uiState.value.addToPackSuccessMessage)
     }
 

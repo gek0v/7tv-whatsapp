@@ -1,5 +1,6 @@
 package com.seventv.stickers.ui.packs
 
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.PackSticker
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.SevenTvEmote
@@ -8,13 +9,13 @@ import com.seventv.stickers.ui.components.ChatSimulatorMode
 sealed interface PacksLoadState {
     data object Loading : PacksLoadState
     data class Success(val packs: List<StickerPack>) : PacksLoadState
-    data class Error(val message: String) : PacksLoadState
+    data class Error(val message: UiText) : PacksLoadState
 }
 
 sealed interface WhatsAppExportEvent {
     data class LaunchIntent(val pack: StickerPack) : WhatsAppExportEvent
     data object WhatsAppNotInstalled : WhatsAppExportEvent
-    data class Error(val message: String) : WhatsAppExportEvent
+    data class Error(val message: UiText) : WhatsAppExportEvent
 }
 
 sealed interface PackSyncState {
@@ -27,7 +28,7 @@ sealed interface PackSyncState {
         val newEmotes: List<SevenTvEmote>,
         val availableSlots: Int
     ) : PackSyncState
-    data class Error(val message: String) : PackSyncState
+    data class Error(val message: UiText) : PackSyncState
 }
 
 data class PacksUiState(
@@ -59,7 +60,7 @@ data class PacksUiState(
     val searchResults: List<SevenTvEmote> = emptyList(),
     val isSearching: Boolean = false,
     val isAddingStickers: Boolean = false,
-    val userFeedbackMessage: String? = null,
+    val userFeedbackMessage: UiText? = null,
     // Diagnostics & WhatsApp Validation
     val stickerIssues: Map<String, com.seventv.stickers.core.domain.validator.StickerIssue> = emptyMap(),
     val isDiagnosticDialogOpen: Boolean = false,

@@ -1,5 +1,7 @@
 package com.seventv.stickers.core.updater
 
+import com.seventv.stickers.R
+import com.seventv.stickers.core.common.text.UiText
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import okhttp3.OkHttpClient
@@ -15,6 +17,7 @@ sealed interface ApkDownloadOutcome {
 
     data class Failure(
         val message: String,
+        val messageText: UiText = UiText.DynamicString(message),
         val cause: Throwable? = null
     ) : ApkDownloadOutcome
 }
@@ -67,11 +70,20 @@ object ApkDownloadHelper {
                     }
 
                     if (!response.isSuccessful && response.code != 206) {
-                        return ApkDownloadOutcome.Failure("Error al descargar APK (HTTP ${response.code})")
+                        return ApkDownloadOutcome.Failure(
+                            message = "Failed to download APK (HTTP ${response.code})",
+                            messageText = UiText.StringResource(
+                                R.string.update_error_http_download,
+                                response.code
+                            )
+                        )
                     }
 
                     val body = response.body
-                        ?: return ApkDownloadOutcome.Failure("Respuesta de descarga vacía.")
+                        ?: return ApkDownloadOutcome.Failure(
+                            message = "Empty download response.",
+                            messageText = UiText.StringResource(R.string.update_error_empty_response)
+                        )
 
                     val isResume = response.code == 206 && existingBytes > 0L
                     val contentLength = body.contentLength()
@@ -118,7 +130,8 @@ object ApkDownloadHelper {
                         if (!Sha256Checksum.verify(partFile, normalizedExpected)) {
                             partFile.delete()
                             return ApkDownloadOutcome.Failure(
-                                "La verificación criptográfica SHA-256 falló. Descarga descartada."
+                                message = "Cryptographic SHA-256 verification failed. Download discarded.",
+                                messageText = UiText.StringResource(R.string.update_error_sha256_mismatch)
                             )
                         }
                         true
@@ -143,7 +156,11 @@ object ApkDownloadHelper {
                 throw e
             } catch (e: Exception) {
                 return ApkDownloadOutcome.Failure(
-                    message = "Error durante la descarga: ${e.message ?: "conexión interrumpida"}",
+                    message = "Error during download: ${e.message ?: "connection interrupted"}",
+                    messageText = UiText.StringResource(
+                        R.string.update_error_download_detail,
+                        e.message ?: "connection interrupted"
+                    ),
                     cause = e
                 )
             }

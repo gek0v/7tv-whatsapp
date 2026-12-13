@@ -28,11 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import java.io.File
@@ -55,19 +59,43 @@ object AddToExistingPackDialogDefaults {
         val hasAnimatedEmotes = emotesToAdd.any { it.isAnimated }
         val hasStaticEmotes = emotesToAdd.any { !it.isAnimated }
         if (hasAnimatedEmotes && hasStaticEmotes) {
-            return "Selección mixta: contiene emotes animados y estáticos"
+            return "Mixed selection: contains animated and static emotes"
         }
         val formatMatches = if (pack.isAnimated) !hasStaticEmotes else !hasAnimatedEmotes
         if (!formatMatches) {
             return if (pack.isAnimated) {
-                "Incompatible (el pack es animado)"
+                "Incompatible (pack is animated)"
             } else {
-                "Incompatible (el pack es estático)"
+                "Incompatible (pack is static)"
             }
         }
         val remaining = (MAX_STICKERS_PER_PACK - pack.stickers.size).coerceAtLeast(0)
         if (pack.stickers.size + emotesToAdd.size > MAX_STICKERS_PER_PACK) {
-            return "Supera el límite de 30 (quedan $remaining espacios)"
+            return "Exceeds 30 limit ($remaining slots left)"
+        }
+        return null
+    }
+
+    fun incompatibilityReasonUiText(pack: StickerPack, emotesToAdd: List<SevenTvEmote>): UiText? {
+        if (emotesToAdd.isEmpty()) return null
+        val hasAnimatedEmotes = emotesToAdd.any { it.isAnimated }
+        val hasStaticEmotes = emotesToAdd.any { !it.isAnimated }
+        if (hasAnimatedEmotes && hasStaticEmotes) {
+            return UiText.StringResource(R.string.add_existing_incompatible_mixed)
+        }
+        val formatMatches = if (pack.isAnimated) !hasStaticEmotes else !hasAnimatedEmotes
+        if (!formatMatches) {
+            return UiText.StringResource(
+                if (pack.isAnimated) {
+                    R.string.add_existing_incompatible_animated_pack
+                } else {
+                    R.string.add_existing_incompatible_static_pack
+                }
+            )
+        }
+        val remaining = (MAX_STICKERS_PER_PACK - pack.stickers.size).coerceAtLeast(0)
+        if (pack.stickers.size + emotesToAdd.size > MAX_STICKERS_PER_PACK) {
+            return UiText.StringResource(R.string.add_existing_exceeds_capacity, remaining)
         }
         return null
     }
@@ -92,11 +120,15 @@ fun AddToExistingPackDialog(
         title = {
             Column {
                 Text(
-                    text = "Añadir a un pack",
+                    text = stringResource(R.string.add_existing_title),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    text = "${emotesToAdd.size} sticker${if (emotesToAdd.size > 1) "s" else ""} seleccionado${if (emotesToAdd.size > 1) "s" else ""}",
+                    text = pluralStringResource(
+                        R.plurals.selected_stickers_count,
+                        emotesToAdd.size,
+                        emotesToAdd.size
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -118,14 +150,14 @@ fun AddToExistingPackDialog(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "No tienes paquetes creados todavía",
+                        text = stringResource(R.string.add_existing_empty_title),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Crea un paquete primero para poder añadirle stickers.",
+                        text = stringResource(R.string.add_existing_empty_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                         textAlign = TextAlign.Center
@@ -140,7 +172,7 @@ fun AddToExistingPackDialog(
                 ) {
                     items(packs, key = { it.identifier }) { pack ->
                         val isCompatible = AddToExistingPackDialogDefaults.isPackCompatible(pack, emotesToAdd)
-                        val reason = AddToExistingPackDialogDefaults.incompatibilityReason(pack, emotesToAdd)
+                        val reason = AddToExistingPackDialogDefaults.incompatibilityReasonUiText(pack, emotesToAdd)
 
                         Surface(
                             shape = MaterialTheme.shapes.medium,
@@ -214,7 +246,11 @@ fun AddToExistingPackDialog(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Text(
-                                            text = "${pack.stickers.size}/30 stickers",
+                                            text = stringResource(
+                                                R.string.draft_counter_format,
+                                                pack.stickers.size,
+                                                AddToExistingPackDialogDefaults.MAX_STICKERS_PER_PACK
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -224,7 +260,9 @@ fun AddToExistingPackDialog(
                                             color = MaterialTheme.colorScheme.surfaceContainerHighest
                                         ) {
                                             Text(
-                                                text = if (pack.isAnimated) "ANIM" else "STATIC",
+                                                text = stringResource(
+                                                    if (pack.isAnimated) R.string.common_animated_badge else R.string.common_static_badge
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = if (pack.isAnimated) {
                                                     MaterialTheme.colorScheme.primary
@@ -238,7 +276,7 @@ fun AddToExistingPackDialog(
 
                                     if (reason != null) {
                                         Text(
-                                            text = reason,
+                                            text = reason.asString(),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.padding(top = 2.dp)
@@ -254,7 +292,7 @@ fun AddToExistingPackDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,

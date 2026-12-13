@@ -9,6 +9,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.seventv.stickers.BuildConfig
+import com.seventv.stickers.R
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -242,7 +243,7 @@ class AppUpdateManager(
             }
             WorkInfo.State.FAILED -> {
                 val errorMsg = workInfo.outputData.getString(ApkDownloadWorker.KEY_ERROR_MESSAGE)
-                    ?: "Error durante la descarga de la actualizaci?n."
+                    ?: context.getString(R.string.update_error_download_failed)
                 _state.update {
                     it.copy(
                         status = UpdateStatus.Error(
@@ -356,7 +357,7 @@ class AppUpdateManager(
                     _state.update {
                         it.copy(
                             status = UpdateStatus.Error(
-                                message = result.message,
+                                message = result.messageText.asString(context),
                                 lastAvailableInfo = activeUpdateInfo
                             )
                         )
@@ -415,7 +416,10 @@ class AppUpdateManager(
             _state.update {
                 it.copy(
                     status = UpdateStatus.Error(
-                        message = "No se pudo encolar la descarga: ${e.message}",
+                        message = context.getString(
+                            R.string.update_error_enqueue,
+                            e.message ?: context.getString(R.string.update_error_unknown)
+                        ),
                         lastAvailableInfo = targetInfo
                     )
                 )

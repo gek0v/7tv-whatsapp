@@ -1,5 +1,6 @@
 package com.seventv.stickers.ui.explore
 
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.EmoteProvider
 import com.seventv.stickers.core.network.model.SevenTvEmote
@@ -66,19 +67,19 @@ sealed interface SearchResultsState {
         }
     }
     data class Empty(val query: String) : SearchResultsState
-    data class Error(val message: String) : SearchResultsState
+    data class Error(val message: UiText) : SearchResultsState
 }
 
 sealed interface PackCreationState {
     data object Idle : PackCreationState
     data object Creating : PackCreationState
     data class Success(val createdPacks: List<StickerPack>) : PackCreationState
-    data class Error(val message: String) : PackCreationState
+    data class Error(val message: UiText) : PackCreationState
 }
 
 enum class ExploreCategory(val apiValue: String, val label: String) {
-    TRENDING("TRENDING_DAY", "Tendencias"),
-    TOP("TOP", "Populares")
+    TRENDING("TRENDING_DAY", "Trending"),
+    TOP("TOP", "Top")
 }
 
 data class ExploreUiState(
@@ -95,8 +96,8 @@ data class ExploreUiState(
     val isAddToExistingPackDialogOpen: Boolean = false,
     val emotesToAddToPack: List<SevenTvEmote> = emptyList(),
     val isAddingToPack: Boolean = false,
-    val addToPackSuccessMessage: String? = null,
-    val addToPackErrorMessage: String? = null,
+    val addToPackSuccessMessage: UiText? = null,
+    val addToPackErrorMessage: UiText? = null,
     val currentPage: Int = 1,
     val isLoadingMore: Boolean = false,
     val hasMorePages: Boolean = true

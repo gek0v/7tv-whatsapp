@@ -22,7 +22,9 @@ class ApkDownloadWorker(
 
     override suspend fun doWork(): Result {
         val apkUrl = inputData.getString(KEY_APK_URL)
-            ?: return Result.failure(workDataOf(KEY_ERROR_MESSAGE to "URL de descarga inválida."))
+            ?: return Result.failure(
+                workDataOf(KEY_ERROR_MESSAGE to applicationContext.getString(R.string.update_error_invalid_url))
+            )
         val apkFileName = inputData.getString(KEY_APK_FILENAME)?.takeIf { it.isNotBlank() }
             ?: "seventv-update.apk"
         val versionName = inputData.getString(KEY_VERSION_NAME) ?: ""
@@ -101,7 +103,7 @@ class ApkDownloadWorker(
             }
             is ApkDownloadOutcome.Failure -> {
                 Result.failure(
-                    workDataOf(KEY_ERROR_MESSAGE to outcome.message)
+                    workDataOf(KEY_ERROR_MESSAGE to outcome.messageText.asString(applicationContext))
                 )
             }
         }
@@ -117,17 +119,16 @@ class ApkDownloadWorker(
     }
 
     private fun ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
         val existing = manager.getNotificationChannel(CHANNEL_ID)
         if (existing == null) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Actualizaciones de la app",
+                applicationContext.getString(R.string.update_notif_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Progreso de descarga de actualizaciones de 7TV Stickers"
+                description = applicationContext.getString(R.string.update_notif_channel_desc)
             }
             manager.createNotificationChannel(channel)
         }
@@ -139,11 +140,15 @@ class ApkDownloadWorker(
         indeterminate: Boolean
     ): ForegroundInfo {
         val title = if (versionName.isNotBlank()) {
-            "Descargando 7TV Stickers v$versionName"
+            applicationContext.getString(R.string.update_notif_downloading_title, versionName)
         } else {
-            "Descargando actualización"
+            applicationContext.getString(R.string.update_notif_downloading)
         }
-        val text = if (indeterminate) "Preparando descarga..." else "$progressPercent%"
+        val text = if (indeterminate) {
+            applicationContext.getString(R.string.update_notif_preparing)
+        } else {
+            "$progressPercent%"
+        }
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)

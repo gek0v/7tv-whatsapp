@@ -1,6 +1,8 @@
 package com.seventv.stickers.core.media.sound
 
 import android.net.Uri
+import androidx.annotation.StringRes
+import com.seventv.stickers.R
 import kotlin.math.roundToInt
 
 /**
@@ -272,22 +274,26 @@ object SoundStickerSpecs {
     }
 }
 
-enum class StudioScaleMode(val label: String) {
-    CONTAIN("Contener"),
-    CROP("Recortar")
+enum class StudioScaleMode(val label: String, @StringRes val labelRes: Int) {
+    CONTAIN("Contain", R.string.studio_scale_contain),
+    CROP("Crop", R.string.studio_scale_crop)
 }
 
-enum class StudioLoopMode(val label: String) {
-    LOOP("Repetir bucle"),
-    HOLD_LAST_FRAME("Congelar final")
+enum class StudioLoopMode(val label: String, @StringRes val labelRes: Int) {
+    LOOP("Loop", R.string.studio_loop_repeat),
+    HOLD_LAST_FRAME("Freeze end", R.string.studio_loop_hold_last)
 }
 
-enum class StudioCanvasBackground(val label: String, val argbColor: Int) {
-    WHATSAPP_DARK("WA Oscuro", 0xFF0B141A.toInt()),
-    WHATSAPP_LIGHT("WA Claro", 0xFFEFEAE2.toInt()),
-    NIGHT_PURPLE("Vaporwave", 0xFF0F081D.toInt()),
-    PURE_BLACK("Negro", 0xFF000000.toInt()),
-    PURE_WHITE("Blanco", 0xFFFFFFFF.toInt())
+enum class StudioCanvasBackground(
+    val label: String,
+    @StringRes val labelRes: Int,
+    val argbColor: Int
+) {
+    WHATSAPP_DARK("WA Dark", R.string.studio_bg_wa_dark, 0xFF0B141A.toInt()),
+    WHATSAPP_LIGHT("WA Light", R.string.studio_bg_wa_light, 0xFFEFEAE2.toInt()),
+    NIGHT_PURPLE("Vaporwave", R.string.studio_bg_vaporwave, 0xFF0F081D.toInt()),
+    PURE_BLACK("Black", R.string.studio_bg_black, 0xFF000000.toInt()),
+    PURE_WHITE("White", R.string.studio_bg_white, 0xFFFFFFFF.toInt())
 }
 
 data class AudioTrackInfo(

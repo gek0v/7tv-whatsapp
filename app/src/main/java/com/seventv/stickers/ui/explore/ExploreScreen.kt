@@ -43,9 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seventv.stickers.R
 import com.seventv.stickers.SevenTvApplication
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.network.model.SevenTvEmote
@@ -116,7 +118,7 @@ fun ExploreScreen(
             isSharingSticker = true
             val preparingJob = coroutineScope.launch {
                 snackbarHostState.showSnackbar(
-                    message = "Preparando sticker para compartir...",
+                    message = context.getString(R.string.share_preparing),
                     duration = SnackbarDuration.Short
                 )
             }
@@ -127,19 +129,21 @@ fun ExploreScreen(
                         preparingJob.cancel()
                         snackbarHostState.currentSnackbarData?.dismiss()
                         if (!shareManager.launchShare(context, result.data)) {
-                            snackbarHostState.showSnackbar("No se encontr? ninguna aplicaci?n para compartir")
+                            snackbarHostState.showSnackbar(context.getString(R.string.share_no_app))
                         }
                     }
                     is StickerResult.Failure -> {
                         preparingJob.cancel()
                         snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar("Error al preparar sticker para compartir")
+                        snackbarHostState.showSnackbar(context.getString(R.string.share_prepare_error))
                     }
                 }
             } catch (e: Exception) {
                 preparingJob.cancel()
                 snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar("Error al compartir: ${e.message}")
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.share_failed, e.message ?: "")
+                )
             } finally {
                 isSharingSticker = false
             }
@@ -184,10 +188,11 @@ fun ExploreScreen(
     LaunchedEffect(uiState.packCreationState) {
         when (val state = uiState.packCreationState) {
             is PackCreationState.Success -> {
-                val createdName = state.createdPacks.firstOrNull()?.name ?: "Pack"
+                val createdName = state.createdPacks.firstOrNull()?.name
+                    ?: context.getString(R.string.common_pack_default)
                 val result = snackbarHostState.showSnackbar(
-                    message = "¡Paquete \"$createdName\" creado exitosamente!",
-                    actionLabel = "Ver packs",
+                    message = context.getString(R.string.explore_pack_created, createdName),
+                    actionLabel = context.getString(R.string.common_view_packs),
                     duration = SnackbarDuration.Long
                 )
                 if (result == SnackbarResult.ActionPerformed) {
@@ -197,7 +202,7 @@ fun ExploreScreen(
             }
             is PackCreationState.Error -> {
                 snackbarHostState.showSnackbar(
-                    message = state.message,
+                    message = state.message.asString(context),
                     duration = SnackbarDuration.Short
                 )
                 viewModel.onDismissPackCreationState()
@@ -209,8 +214,8 @@ fun ExploreScreen(
     LaunchedEffect(uiState.addToPackSuccessMessage, uiState.addToPackErrorMessage) {
         uiState.addToPackSuccessMessage?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Ver packs",
+                message = msg.asString(context),
+                actionLabel = context.getString(R.string.common_view_packs),
                 duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -220,7 +225,7 @@ fun ExploreScreen(
         }
         uiState.addToPackErrorMessage?.let { err ->
             snackbarHostState.showSnackbar(
-                message = err,
+                message = err.asString(context),
                 duration = SnackbarDuration.Short
             )
             viewModel.onClearAddToPackMessages()
@@ -254,10 +259,13 @@ fun ExploreScreen(
                 }
 
                 // M3 Expressive SearchBar with filter chips
+                val allLabel = stringResource(R.string.filter_all)
+                val animatedLabel = stringResource(R.string.filter_animated)
+                val staticLabel = stringResource(R.string.filter_static)
                 val selectedFilterText = when (uiState.activeFilter) {
-                    EmoteFilter.ALL -> "Todos"
-                    EmoteFilter.ANIMATED -> "Animados"
-                    EmoteFilter.STATIC -> "Estáticos"
+                    EmoteFilter.ALL -> allLabel
+                    EmoteFilter.ANIMATED -> animatedLabel
+                    EmoteFilter.STATIC -> staticLabel
                 }
 
                 SevenTvSearchBar(
@@ -266,9 +274,9 @@ fun ExploreScreen(
                     selectedFilter = selectedFilterText,
                     onFilterSelected = { filter ->
                         when (filter) {
-                            "Todos" -> viewModel.onFilterSelected(EmoteFilter.ALL)
-                            "Animados" -> viewModel.onFilterSelected(EmoteFilter.ANIMATED)
-                            "Estáticos" -> viewModel.onFilterSelected(EmoteFilter.STATIC)
+                            allLabel -> viewModel.onFilterSelected(EmoteFilter.ALL)
+                            animatedLabel -> viewModel.onFilterSelected(EmoteFilter.ANIMATED)
+                            staticLabel -> viewModel.onFilterSelected(EmoteFilter.STATIC)
                             else -> viewModel.onFilterSelected(EmoteFilter.ALL)
                         }
                     },
@@ -279,7 +287,7 @@ fun ExploreScreen(
                             viewModel.onQueryChanged(directId ?: clip)
                         }
                     },
-                    filters = listOf("Todos", "Animados", "Estáticos")
+                    filters = listOf(allLabel, animatedLabel, staticLabel)
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -295,7 +303,7 @@ fun ExploreScreen(
                         FilterChip(
                             selected = isTrending,
                             onClick = { viewModel.onCategorySelected(ExploreCategory.TRENDING) },
-                            label = { Text("🔥 Tendencias") },
+                            label = { Text(stringResource(R.string.explore_category_trending)) },
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -312,7 +320,7 @@ fun ExploreScreen(
                         FilterChip(
                             selected = isTop,
                             onClick = { viewModel.onCategorySelected(ExploreCategory.TOP) },
-                            label = { Text("⭐ Populares") },
+                            label = { Text(stringResource(R.string.explore_category_top)) },
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -345,7 +353,11 @@ fun ExploreScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { viewModel.onProviderFilterSelected(filter) },
-                                label = { Text(filter.displayName) },
+                                label = {
+                                    Text(
+                                        filter.displayNameRes?.let { stringResource(it) } ?: filter.displayName
+                                    )
+                                },
                                 shape = RoundedCornerShape(16.dp),
                                 border = BorderStroke(
                                     1.dp,
@@ -386,7 +398,7 @@ fun ExploreScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Escribe para buscar emotes globales en 7TV",
+                                    text = stringResource(R.string.explore_empty_query_prompt),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -419,7 +431,7 @@ fun ExploreScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "No se encontraron emotes para \"${results.query}\"",
+                                    text = stringResource(R.string.explore_empty_results, results.query),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -443,7 +455,7 @@ fun ExploreScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = results.message,
+                                    text = results.message.asString(),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.error,
                                     textAlign = TextAlign.Center
@@ -452,7 +464,7 @@ fun ExploreScreen(
                                 Button(
                                     onClick = { viewModel.onRetrySearch() }
                                 ) {
-                                    Text("Reintentar")
+                                    Text(stringResource(R.string.common_retry))
                                 }
                             }
                         }
@@ -475,7 +487,7 @@ fun ExploreScreen(
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = "No hay emotes que coincidan con el filtro seleccionado",
+                                        text = stringResource(R.string.explore_empty_filter),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
@@ -518,12 +530,14 @@ fun ExploreScreen(
                                                         isAnimated = emote.isAnimated,
                                                         imageModel = emote.bestAssetUrl.ifBlank { emote.previewUrl },
                                                         placeholderCacheKey = CoilSetup.emotePreviewCacheKey(emote.id),
-                                                        sourceLabel = "7TV • Explorar",
+                                                        sourceLabel = context.getString(R.string.explore_source_label),
                                                         sourceBoundsInRoot = bounds,
                                                         actions = listOf(
                                                             EmotePeekAction(
                                                                 id = "draft",
-                                                                label = if (isInDraft) "En borrador" else "Borrador",
+                                                                label = context.getString(
+                                                                    if (isInDraft) R.string.peek_in_draft else R.string.common_draft
+                                                                ),
                                                                 icon = if (isInDraft) Icons.Default.Check else Icons.Default.Add,
                                                                 accentColor = WhatsAppGlow,
                                                                 isActive = isInDraft,
@@ -531,14 +545,14 @@ fun ExploreScreen(
                                                             ),
                                                             EmotePeekAction(
                                                                 id = "inspect",
-                                                                label = "Inspeccionar",
+                                                                label = context.getString(R.string.common_inspect),
                                                                 icon = Icons.Default.ZoomIn,
                                                                 accentColor = ElectricCyan,
                                                                 onClick = { previewEmote = emote }
                                                             ),
                                                             EmotePeekAction(
                                                                 id = "share",
-                                                                label = "Compartir",
+                                                                label = context.getString(R.string.common_share),
                                                                 icon = Icons.Default.Share,
                                                                 accentColor = NeonFuchsia,
                                                                 onClick = { shareEmote(emote) }
@@ -546,7 +560,7 @@ fun ExploreScreen(
                                                             if (onCreateWithAudio != null) {
                                                                 EmotePeekAction(
                                                                     id = "audio",
-                                                                    label = "Audio",
+                                                                    label = context.getString(R.string.common_audio),
                                                                     icon = Icons.Default.MusicNote,
                                                                     accentColor = SunsetYellow,
                                                                     onClick = { onCreateWithAudio(emote) }
@@ -647,13 +661,13 @@ fun ExploreScreen(
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Creando paquete de stickers...",
+                                    text = stringResource(R.string.explore_creating_pack_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Convirtiendo emotes a WebP para WhatsApp",
+                                    text = stringResource(R.string.explore_creating_pack_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -686,13 +700,13 @@ fun ExploreScreen(
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Añadiendo stickers al paquete...",
+                                    text = stringResource(R.string.explore_adding_pack_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Convirtiendo y optimizando WebP para WhatsApp",
+                                    text = stringResource(R.string.explore_adding_pack_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

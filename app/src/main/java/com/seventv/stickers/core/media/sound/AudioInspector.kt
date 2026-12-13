@@ -5,12 +5,15 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
 import kotlin.math.sqrt
 
 interface AudioInspector {
@@ -142,6 +145,7 @@ class AndroidAudioInspector(
         val counts = IntArray(WAVEFORM_BAR_COUNT)
 
         if (durationMs > 0L) {
+            val scratchBuffer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) null else ByteBuffer.allocate(64 * 1024)
             // Seek-based fast sampling: jump across WAVEFORM_BAR_COUNT evenly spaced timestamps
             for (b in 0 until WAVEFORM_BAR_COUNT) {
                 val targetUs = ((durationMs * b) / WAVEFORM_BAR_COUNT) * 1000L
@@ -149,7 +153,12 @@ class AndroidAudioInspector(
                 var sum = 0.0
                 var read = 0
                 while (read < 4) {
-                    val sampleSize = extractor.sampleSize
+                    val sampleSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        extractor.sampleSize
+                    } else {
+                        scratchBuffer!!.clear()
+                        extractor.readSampleData(scratchBuffer, 0).toLong()
+                    }
                     if (sampleSize <= 0L) break
                     sum += sampleSize.toDouble()
                     read++
@@ -185,9 +194,9 @@ class AndroidAudioInspector(
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (idx >= 0) cursor.getString(idx) else null
                 } else null
-            } ?: (uri.lastPathSegment ?: "Audio importado")
+            } ?: (uri.lastPathSegment ?: context.getString(R.string.studio_audio_imported_fallback))
         } catch (_: Exception) {
-            uri.lastPathSegment ?: "Audio importado"
+            uri.lastPathSegment ?: context.getString(R.string.studio_audio_imported_fallback)
         }
     }
 }

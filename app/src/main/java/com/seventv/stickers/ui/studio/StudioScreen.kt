@@ -90,6 +90,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,6 +100,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.domain.manager.StickerShareManager
 import com.seventv.stickers.core.media.sound.AndroidVideoFrameExtractor
 import com.seventv.stickers.core.media.sound.SoundStickerSpecs
@@ -161,7 +163,7 @@ fun StudioScreen(
         } else {
             Toast.makeText(
                 context,
-                "Se necesita permiso de micrófono para grabar audio.",
+                context.getString(R.string.studio_mic_permission_required),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -242,13 +244,13 @@ fun StudioScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Sticker Studio",
+                    text = stringResource(R.string.studio_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = DarkOnSurface
                 )
                 Text(
-                    text = "Crea stickers propios con sonido para WhatsApp",
+                    text = stringResource(R.string.studio_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = DarkOnSurfaceVariant
                 )
@@ -259,7 +261,9 @@ fun StudioScreen(
                 border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.4f))
             ) {
                 Text(
-                    text = if (state.isVisualAnimated) "Anim · máx 5s" else "Estático · máx 10s",
+                    text = stringResource(
+                        if (state.isVisualAnimated) R.string.studio_limit_animated else R.string.studio_limit_static
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = ElectricCyan,
@@ -285,7 +289,7 @@ fun StudioScreen(
         // Step 1: Visual Selection
         StudioSectionCard(
             stepNumber = "1",
-            title = "Imagen, Vídeo o Emote",
+            title = stringResource(R.string.studio_step_visual_title),
             accent = ElectricCyan
         ) {
             Row(
@@ -306,7 +310,12 @@ fun StudioScreen(
                 ) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Galería (Img / Vídeo)", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = stringResource(R.string.studio_pick_gallery),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Button(
@@ -320,7 +329,12 @@ fun StudioScreen(
                 ) {
                     Icon(Icons.Default.EmojiEmotions, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Emote 7TV", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = stringResource(R.string.studio_pick_emote),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -332,7 +346,7 @@ fun StudioScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Seleccionado: ${state.visualDisplayName ?: ""}",
+                        text = stringResource(R.string.studio_selected_label, state.visualDisplayName ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = DarkOnSurface,
                         maxLines = 1,
@@ -340,14 +354,14 @@ fun StudioScreen(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = { viewModel.onClearVisual() }) {
-                        Text("Quitar", color = ErrorNeonRed, fontSize = 12.sp)
+                        Text(stringResource(R.string.common_remove), color = ErrorNeonRed, fontSize = 12.sp)
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Fondo del MP4 (sin canal alfa en vídeo):",
+                text = stringResource(R.string.studio_background_label),
                 style = MaterialTheme.typography.labelSmall,
                 color = DarkOnSurfaceVariant
             )
@@ -384,7 +398,7 @@ fun StudioScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = bg.label,
+                                text = stringResource(bg.labelRes),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (selected) ElectricCyan else DarkOnSurfaceVariant,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
@@ -398,7 +412,7 @@ fun StudioScreen(
                 Column {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Si el audio dura más que la animación:",
+                        text = stringResource(R.string.studio_loop_mode_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = DarkOnSurfaceVariant
                     )
@@ -437,7 +451,7 @@ fun StudioScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = mode.label,
+                                        text = stringResource(mode.labelRes),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (selected) ElectricCyan else DarkOnSurfaceVariant,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -453,7 +467,7 @@ fun StudioScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Encuadre en el lienzo:",
+                text = stringResource(R.string.studio_scale_mode_label),
                 style = MaterialTheme.typography.labelSmall,
                 color = DarkOnSurfaceVariant
             )
@@ -481,7 +495,7 @@ fun StudioScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                         ) {
                             Text(
-                                text = mode.label,
+                                text = stringResource(mode.labelRes),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (selected) ElectricCyan else DarkOnSurfaceVariant,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
@@ -495,7 +509,7 @@ fun StudioScreen(
         // Step 2: Audio Import / Voice Recorder + Trimmer
         StudioSectionCard(
             stepNumber = "2",
-            title = "Pista de Audio",
+            title = stringResource(R.string.studio_step_audio_title),
             accent = NeonFuchsia
         ) {
             if (state.recordingState.isRecording) {
@@ -522,7 +536,11 @@ fun StudioScreen(
                     ) {
                         Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Subir Audio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = stringResource(R.string.studio_pick_audio),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Button(
@@ -546,7 +564,12 @@ fun StudioScreen(
                     ) {
                         Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Grabar Voz", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = stringResource(R.string.studio_record_voice),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -575,9 +598,9 @@ fun StudioScreen(
                     ) {
                         Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = ErrorNeonRed, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(err, style = MaterialTheme.typography.bodySmall, color = DarkOnSurface, modifier = Modifier.weight(1f))
+                        Text(err.asString(), style = MaterialTheme.typography.bodySmall, color = DarkOnSurface, modifier = Modifier.weight(1f))
                         IconButton(onClick = { viewModel.onDismissAudioError() }, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = DarkOnSurfaceVariant, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = DarkOnSurfaceVariant, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -599,14 +622,14 @@ fun StudioScreen(
         // Step 3: Export to MP4 + WhatsApp Import Guide
         StudioSectionCard(
             stepNumber = "3",
-            title = "Exportar Sound Sticker",
+            title = stringResource(R.string.studio_step_export_title),
             accent = WhatsAppGlow
         ) {
             when (val exp = state.exportState) {
                 is StudioExportState.Processing -> {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = exp.statusMessage,
+                            text = exp.statusMessage.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = ElectricCyan
@@ -638,11 +661,13 @@ fun StudioScreen(
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = WhatsAppGlow)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (res.savedToGallery) {
-                                        "Guardado en Galería (Movies/7TVStickers)"
-                                    } else {
-                                        "MP4 generado y listo para compartir"
-                                    },
+                                    text = stringResource(
+                                        if (res.savedToGallery) {
+                                            R.string.studio_export_saved_gallery
+                                        } else {
+                                            R.string.studio_export_ready_share
+                                        }
+                                    ),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = WhatsAppGlow
@@ -650,7 +675,11 @@ fun StudioScreen(
                             }
 
                             Text(
-                                text = "Duración: ${formatSec(res.durationMs)} · Tamaño: ${formatKb(res.fileSizeBytes)}",
+                                text = stringResource(
+                                    R.string.studio_export_meta,
+                                    formatSec(res.durationMs),
+                                    formatKb(res.fileSizeBytes)
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = DarkOnSurfaceVariant
                             )
@@ -665,13 +694,13 @@ fun StudioScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
-                                        text = "Cómo enviarlo en WhatsApp:",
+                                        text = stringResource(R.string.studio_export_guide_title),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = SunsetYellow
                                     )
                                     Text(
-                                        text = "1. Abre cualquier chat en WhatsApp\n2. Ve a Stickers → Crear (+)\n3. Elige este vídeo en Galería (conserva el sonido)",
+                                        text = stringResource(R.string.studio_export_guide_steps),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = DarkOnSurface
                                     )
@@ -691,7 +720,11 @@ fun StudioScreen(
                                             waIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                             context.startActivity(waIntent)
                                         } else {
-                                            Toast.makeText(context, "WhatsApp no está instalado", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.studio_whatsapp_not_installed),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
                                         }
                                     },
                                     shape = RoundedCornerShape(12.dp),
@@ -703,7 +736,12 @@ fun StudioScreen(
                                 ) {
                                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Abrir WhatsApp", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = stringResource(R.string.studio_open_whatsapp),
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 OutlinedButton(
@@ -722,7 +760,7 @@ fun StudioScreen(
                                             context = context,
                                             uri = uri,
                                             mimeType = "video/mp4",
-                                            chooserTitle = "Compartir Sound Sticker (MP4)"
+                                            chooserTitle = context.getString(R.string.share_chooser_mp4)
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
@@ -732,7 +770,11 @@ fun StudioScreen(
                                 ) {
                                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Compartir", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = stringResource(R.string.common_share),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -747,7 +789,7 @@ fun StudioScreen(
                             border = BorderStroke(1.dp, ErrorNeonRed.copy(alpha = 0.5f))
                         ) {
                             Text(
-                                text = exp.message,
+                                text = exp.message.asString(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = DarkOnSurface,
                                 modifier = Modifier.padding(12.dp)
@@ -841,7 +883,7 @@ private fun StudioPreviewCard(
                     if (thumb != null) {
                         Image(
                             bitmap = thumb.asImageBitmap(),
-                            contentDescription = "Vista previa del vídeo",
+                            contentDescription = stringResource(R.string.studio_preview_video_cd),
                             contentScale = when (scaleMode) {
                                 StudioScaleMode.CONTAIN -> ContentScale.Fit
                                 StudioScaleMode.CROP -> ContentScale.Crop
@@ -869,7 +911,7 @@ private fun StudioPreviewCard(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Vídeo seleccionado",
+                                text = stringResource(R.string.studio_video_selected),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = DarkOnSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -886,7 +928,7 @@ private fun StudioPreviewCard(
                             .padding(10.dp)
                     ) {
                         Text(
-                            text = "VÍDEO · 5s",
+                            text = stringResource(R.string.studio_video_badge),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = ElectricCyan,
@@ -904,7 +946,7 @@ private fun StudioPreviewCard(
                             }
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Vista previa del sticker",
+                        contentDescription = stringResource(R.string.studio_preview_cd),
                         contentScale = when (scaleMode) {
                             StudioScaleMode.CONTAIN -> ContentScale.Fit
                             StudioScaleMode.CROP -> ContentScale.Crop
@@ -932,7 +974,7 @@ private fun StudioPreviewCard(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Elige una imagen, vídeo o emote para empezar",
+                            text = stringResource(R.string.studio_preview_empty),
                             style = MaterialTheme.typography.bodySmall,
                             color = DarkOnSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -954,7 +996,7 @@ private fun StudioPreviewCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = "Escuchar",
+                                contentDescription = stringResource(R.string.studio_listen_cd),
                                 tint = if (isPlaying) WhatsAppGlow else ElectricCyan,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -1051,7 +1093,7 @@ private fun LiveVoiceRecorderPanel(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Grabando voz...",
+                        text = stringResource(R.string.studio_recording_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = DarkOnSurface
@@ -1086,7 +1128,7 @@ private fun LiveVoiceRecorderPanel(
                     border = BorderStroke(1.dp, DarkOnSurfaceVariant),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancelar", color = DarkOnSurfaceVariant)
+                    Text(stringResource(R.string.common_cancel), color = DarkOnSurfaceVariant)
                 }
                 Button(
                     onClick = onStop,
@@ -1099,7 +1141,7 @@ private fun LiveVoiceRecorderPanel(
                 ) {
                     Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Detener", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.studio_recording_stop), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1142,7 +1184,11 @@ private fun AudioTrimmerPanel(
                     Icon(Icons.Default.GraphicEq, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (audio.isFromMicrophone) "Nota de voz grabada" else audio.info.displayName,
+                        text = if (audio.isFromMicrophone) {
+                            stringResource(R.string.studio_voice_note_name)
+                        } else {
+                            audio.info.displayName
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = DarkOnSurface,
@@ -1151,7 +1197,12 @@ private fun AudioTrimmerPanel(
                     )
                 }
                 IconButton(onClick = onClearAudio, modifier = Modifier.size(26.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Quitar audio", tint = ErrorNeonRed, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.studio_clear_audio_cd),
+                        tint = ErrorNeonRed,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
@@ -1203,7 +1254,13 @@ private fun AudioTrimmerPanel(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "${formatSec(audio.trimStartMs)} – ${formatSec(audio.trimEndMs)} (${formatSec(audio.clipDurationMs)} / máx ${formatSec(maxClipDurationMs)})",
+                    text = stringResource(
+                        R.string.studio_trim_summary,
+                        formatSec(audio.trimStartMs),
+                        formatSec(audio.trimEndMs),
+                        formatSec(audio.clipDurationMs),
+                        formatSec(maxClipDurationMs)
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = SunsetYellow
                 )
@@ -1222,7 +1279,7 @@ private fun AudioTrimmerPanel(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (isPlaying) "Pausar" else "Escuchar",
+                        text = stringResource(if (isPlaying) R.string.studio_pause else R.string.studio_play),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isPlaying) WhatsAppGlow else ElectricCyan
                     )
@@ -1254,7 +1311,7 @@ private fun GenerateCtaButton(
         Icon(Icons.Default.MovieCreation, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "Crear Sticker con Audio (MP4)",
+            text = stringResource(R.string.studio_create_cta),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.ExtraBold
         )

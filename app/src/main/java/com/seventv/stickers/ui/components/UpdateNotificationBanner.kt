@@ -36,11 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seventv.stickers.R
 import com.seventv.stickers.core.updater.AppUpdateManager
 import com.seventv.stickers.core.updater.SemVer
 import com.seventv.stickers.core.updater.UpdateStatus
@@ -122,7 +124,7 @@ fun UpdateNotificationBanner(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Nueva versión ${status.info.latestVersion} disponible",
+                                    text = stringResource(R.string.update_banner_available, status.info.latestVersion),
                                     color = DarkOnSurface,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -130,7 +132,7 @@ fun UpdateNotificationBanner(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "Toca para ver novedades y actualizar",
+                                    text = stringResource(R.string.update_banner_tap_details),
                                     color = DarkOnSurfaceVariant,
                                     fontSize = 11.sp,
                                     maxLines = 1,
@@ -142,7 +144,7 @@ fun UpdateNotificationBanner(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { updateManager.openChangelogDialog() }) {
                                 Text(
-                                    text = "Ver novedades",
+                                    text = stringResource(R.string.update_banner_whats_new),
                                     color = ElectricCyan,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -154,7 +156,7 @@ fun UpdateNotificationBanner(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Cerrar aviso",
+                                    contentDescription = stringResource(R.string.update_banner_dismiss_cd),
                                     tint = DarkOnSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -186,7 +188,11 @@ fun UpdateNotificationBanner(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Descargando v${status.info.latestVersion}… ${status.progressPercent}%",
+                                    text = stringResource(
+                                        R.string.update_banner_downloading,
+                                        status.info.latestVersion,
+                                        status.progressPercent
+                                    ),
                                     color = DarkOnSurface,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -196,7 +202,7 @@ fun UpdateNotificationBanner(
                             }
                             TextButton(onClick = { updateManager.cancelDownload() }) {
                                 Text(
-                                    text = "Cancelar",
+                                    text = stringResource(R.string.common_cancel),
                                     color = NeonFuchsia,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -243,13 +249,13 @@ fun UpdateNotificationBanner(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Actualización v$version lista",
+                                    text = stringResource(R.string.update_banner_ready, version),
                                     color = DarkOnSurface,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "APK verificado listo para instalar",
+                                    text = stringResource(R.string.update_banner_verified_ready),
                                     color = DarkOnSurfaceVariant,
                                     fontSize = 11.sp
                                 )
@@ -257,7 +263,7 @@ fun UpdateNotificationBanner(
                         }
                         TextButton(onClick = { updateManager.installDownloadedApk(context) }) {
                             Text(
-                                text = "Instalar",
+                                text = stringResource(R.string.update_banner_install),
                                 color = WhatsAppGreen,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -296,7 +302,7 @@ fun UpdateNotificationBanner(
                         status.lastAvailableInfo?.let { info ->
                             TextButton(onClick = { updateManager.startDownload(info) }) {
                                 Text(
-                                    text = "Reintentar",
+                                    text = stringResource(R.string.common_retry),
                                     color = ElectricCyan,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -309,7 +315,7 @@ fun UpdateNotificationBanner(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Cerrar",
+                                contentDescription = stringResource(R.string.common_close),
                                 tint = DarkOnSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )

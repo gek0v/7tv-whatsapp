@@ -28,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.seventv.stickers.R
 import com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
 import com.seventv.stickers.ui.theme.ElectricCyan
 import com.seventv.stickers.ui.theme.GlassBorderCyan
@@ -36,7 +38,7 @@ import com.seventv.stickers.ui.theme.GlassSurfaceDark
 import com.seventv.stickers.ui.theme.NeonFuchsia
 
 object SevenTvSearchBarDefaults {
-    val filters: List<String> = listOf("Todos", "Animados", "Estáticos", "Populares hoy")
+    val filters: List<String> = listOf("All", "Animated", "Static", "Trending today")
 
     fun extractEmoteIdFromUrl(query: String): String? {
         val trimmed = query.trim()
@@ -86,7 +88,7 @@ fun SevenTvSearchBar(
                 onValueChange = onQueryChanged,
                 placeholder = {
                     Text(
-                        text = "Buscar emotes en 7TV...",
+                        text = stringResource(R.string.search_emotes_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = DarkOnSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -94,7 +96,7 @@ fun SevenTvSearchBar(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = "Buscar",
+                        contentDescription = stringResource(R.string.search_cd_search),
                         tint = ElectricCyan
                     )
                 },
@@ -109,7 +111,7 @@ fun SevenTvSearchBar(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Limpiar búsqueda",
+                                    contentDescription = stringResource(R.string.search_cd_clear),
                                     tint = NeonFuchsia
                                 )
                             }
@@ -120,7 +122,7 @@ fun SevenTvSearchBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentPaste,
-                                contentDescription = "Pegar enlace directo",
+                                contentDescription = stringResource(R.string.search_cd_paste_url),
                                 tint = ElectricCyan
                             )
                         }

@@ -28,7 +28,9 @@ object PackSplittingEngine {
 
     fun splitEmotes(
         basePackName: String,
-        emotes: List<SevenTvEmote>
+        emotes: List<SevenTvEmote>,
+        staticSuffix: String = "(Static)",
+        animatedSuffix: String = "(Animated)"
     ): StickerResult<List<SplitPlan>> {
         if (emotes.size < MIN_STICKERS) {
             return StickerResult.Failure(
@@ -44,12 +46,12 @@ object PackSplittingEngine {
         return when {
             hasValidStatic && hasValidAnimated -> {
                 val staticPlans = partitionGroup(
-                    groupBaseName = "$basePackName (Estáticos)",
+                    groupBaseName = "$basePackName $staticSuffix",
                     isAnimated = false,
                     groupEmotes = static
                 )
                 val animatedPlans = partitionGroup(
-                    groupBaseName = "$basePackName (Animados)",
+                    groupBaseName = "$basePackName $animatedSuffix",
                     isAnimated = true,
                     groupEmotes = animated
                 )
@@ -57,7 +59,7 @@ object PackSplittingEngine {
             }
             hasValidStatic -> {
                 val groupBaseName = if (animated.isNotEmpty()) {
-                    "$basePackName (Estáticos)"
+                    "$basePackName $staticSuffix"
                 } else {
                     basePackName
                 }
@@ -70,7 +72,7 @@ object PackSplittingEngine {
             }
             hasValidAnimated -> {
                 val groupBaseName = if (static.isNotEmpty()) {
-                    "$basePackName (Animados)"
+                    "$basePackName $animatedSuffix"
                 } else {
                     basePackName
                 }

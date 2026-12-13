@@ -38,12 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seventv.stickers.R
 import com.seventv.stickers.core.updater.AppUpdateInfo
 import com.seventv.stickers.core.updater.AppUpdateManager
 import com.seventv.stickers.core.updater.SemVer
@@ -156,7 +158,7 @@ fun UpdateChangelogDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = DarkOnSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
@@ -229,7 +231,7 @@ fun UpdateChangelogDialog(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val lines = info.changelogMarkdown
-                            .ifBlank { "Mejoras de rendimiento, estabilidad y correcciones generales." }
+                            .ifBlank { stringResource(R.string.update_changelog_default) }
                             .lines()
                             .filter { it.isNotBlank() }
 
@@ -275,7 +277,7 @@ fun UpdateChangelogDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Descargando paquete APK…",
+                                    text = stringResource(R.string.update_downloading_apk),
                                     color = ElectricCyan,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -313,7 +315,11 @@ fun UpdateChangelogDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("Cancelar descarga", color = NeonFuchsia, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = stringResource(R.string.update_cancel_download),
+                                    color = NeonFuchsia,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
@@ -338,11 +344,13 @@ fun UpdateChangelogDialog(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = if (status.verifiedSha256) {
-                                            "Descarga completada y verificada con SHA-256."
-                                        } else {
-                                            "Descarga completada. Lista para instalar."
-                                        },
+                                        text = stringResource(
+                                            if (status.verifiedSha256) {
+                                                R.string.update_verified_sha256
+                                            } else {
+                                                R.string.update_ready_no_sha
+                                            }
+                                        ),
                                         color = DarkOnSurface,
                                         fontSize = 12.sp
                                     )
@@ -358,7 +366,7 @@ fun UpdateChangelogDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Instalar actualización", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.update_install_cta), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -383,7 +391,7 @@ fun UpdateChangelogDialog(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Activa \"Permitir de esta fuente\" en Ajustes de Android para instalar la actualización.",
+                                        text = stringResource(R.string.update_permission_prompt),
                                         color = DarkOnSurface,
                                         fontSize = 12.sp,
                                         lineHeight = 16.sp
@@ -400,7 +408,7 @@ fun UpdateChangelogDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Abrir Ajustes / Reintentar", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.update_open_settings_retry), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -416,7 +424,7 @@ fun UpdateChangelogDialog(
                                 onClick = { updateManager.remindLater(24L) },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Recordar más tarde", color = DarkOnSurfaceVariant)
+                                Text(stringResource(R.string.update_remind_later), color = DarkOnSurfaceVariant)
                             }
                             Button(
                                 onClick = { updateManager.startDownload(info) },
@@ -427,7 +435,7 @@ fun UpdateChangelogDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Reintentar", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.common_retry), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -442,7 +450,7 @@ fun UpdateChangelogDialog(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    text = "Recordar más tarde",
+                                    text = stringResource(R.string.update_remind_later),
                                     color = DarkOnSurfaceVariant,
                                     fontSize = 12.sp
                                 )
@@ -462,7 +470,11 @@ fun UpdateChangelogDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Actualizar ahora", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(
+                                    text = stringResource(R.string.update_now_cta),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
                             }
                         }
                     }

@@ -57,18 +57,18 @@ class ComponentsTest {
         // Less than 3 stickers: cannot save pack, shows minimum prompt
         for (count in 0..2) {
             assertFalse("Draft count $count should not be eligible to save pack", ActiveDraftBannerDefaults.canSave(count))
-            assertEquals("(Mínimo 3 stickers)", ActiveDraftBannerDefaults.subtitleText(count))
+            assertEquals("(Minimum 3 stickers)", ActiveDraftBannerDefaults.subtitleText(count))
         }
 
         // Between 3 and 30 stickers: can save pack, shows ready prompt
         for (count in 3..30) {
             assertTrue("Draft count $count should be eligible to save pack", ActiveDraftBannerDefaults.canSave(count))
-            assertEquals("Listo para crear pack", ActiveDraftBannerDefaults.subtitleText(count))
+            assertEquals("Ready to create pack", ActiveDraftBannerDefaults.subtitleText(count))
         }
 
         // Greater than 30 stickers: exceeds capacity, cannot save
         assertFalse("Draft count 31 should not be eligible to save pack", ActiveDraftBannerDefaults.canSave(31))
-        assertEquals("Listo para crear pack", ActiveDraftBannerDefaults.subtitleText(31))
+        assertEquals("Ready to create pack", ActiveDraftBannerDefaults.subtitleText(31))
 
         // Custom max limit evaluation
         assertTrue(ActiveDraftBannerDefaults.canSave(5, maxCount = 10))
@@ -85,21 +85,21 @@ class ComponentsTest {
     fun whatsAppAddButton_validatesWhitelistedAndLoadingFlagBehaviors() {
         // Case 1: Not whitelisted, not loading -> button to add, clickable, no checkmark
         val unwhitelistedIdle = WhatsAppAddButtonDefaults.evaluateState(isWhitelisted = false, isLoading = false)
-        assertEquals("Añadir a WhatsApp", unwhitelistedIdle.buttonText)
+        assertEquals("Add to WhatsApp", unwhitelistedIdle.buttonText)
         assertTrue(unwhitelistedIdle.isClickable)
         assertFalse(unwhitelistedIdle.showProgress)
         assertFalse(unwhitelistedIdle.showCheckmark)
 
         // Case 2: Whitelisted, not loading -> already added, clickable/interactive, checkmark shown
         val whitelistedIdle = WhatsAppAddButtonDefaults.evaluateState(isWhitelisted = true, isLoading = false)
-        assertEquals("Añadido a WhatsApp", whitelistedIdle.buttonText)
+        assertEquals("Added to WhatsApp", whitelistedIdle.buttonText)
         assertTrue(whitelistedIdle.isClickable)
         assertFalse(whitelistedIdle.showProgress)
         assertTrue(whitelistedIdle.showCheckmark)
 
         // Case 3: In loading state -> disabled for clicks, progress indicator visible
         val loadingState = WhatsAppAddButtonDefaults.evaluateState(isWhitelisted = false, isLoading = true)
-        assertEquals("Añadir a WhatsApp", loadingState.buttonText)
+        assertEquals("Add to WhatsApp", loadingState.buttonText)
         assertFalse(loadingState.isClickable)
         assertTrue(loadingState.showProgress)
         assertFalse(loadingState.showCheckmark)
@@ -110,17 +110,17 @@ class ComponentsTest {
             isLoading = false,
             hasPendingChanges = true
         )
-        assertEquals("Actualizar en WhatsApp", pendingState.buttonText)
+        assertEquals("Update in WhatsApp", pendingState.buttonText)
         assertTrue(pendingState.isClickable)
         assertFalse(pendingState.showProgress)
         assertFalse(pendingState.showCheckmark)
         assertTrue(pendingState.showUpdateIcon)
 
         // Direct helper tests
-        assertEquals("Añadir a WhatsApp", WhatsAppAddButtonDefaults.buttonText(isWhitelisted = false))
-        assertEquals("Añadido a WhatsApp", WhatsAppAddButtonDefaults.buttonText(isWhitelisted = true))
+        assertEquals("Add to WhatsApp", WhatsAppAddButtonDefaults.buttonText(isWhitelisted = false))
+        assertEquals("Added to WhatsApp", WhatsAppAddButtonDefaults.buttonText(isWhitelisted = true))
         assertEquals(
-            "Actualizar en WhatsApp",
+            "Update in WhatsApp",
             WhatsAppAddButtonDefaults.buttonText(isWhitelisted = true, hasPendingChanges = true)
         )
     }
@@ -157,13 +157,13 @@ class ComponentsTest {
 
     @Test
     fun sevenTvSearchBarDefaults_providesExpectedFiltersAndQueryBehaviors() {
-        val expectedFilters = listOf("Todos", "Animados", "Estáticos", "Populares hoy")
+        val expectedFilters = listOf("All", "Animated", "Static", "Trending today")
         assertEquals(expectedFilters, SevenTvSearchBarDefaults.filters)
         assertEquals(4, SevenTvSearchBarDefaults.filters.size)
-        assertTrue(SevenTvSearchBarDefaults.filters.contains("Todos"))
-        assertTrue(SevenTvSearchBarDefaults.filters.contains("Animados"))
-        assertTrue(SevenTvSearchBarDefaults.filters.contains("Estáticos"))
-        assertTrue(SevenTvSearchBarDefaults.filters.contains("Populares hoy"))
+        assertTrue(SevenTvSearchBarDefaults.filters.contains("All"))
+        assertTrue(SevenTvSearchBarDefaults.filters.contains("Animated"))
+        assertTrue(SevenTvSearchBarDefaults.filters.contains("Static"))
+        assertTrue(SevenTvSearchBarDefaults.filters.contains("Trending today"))
 
         // Search clear button visibility logic
         assertFalse("Empty query should not show clear button", SevenTvSearchBarDefaults.shouldShowClear(""))
@@ -209,7 +209,7 @@ class ComponentsTest {
         // Less than 3 stickers: INSUFFICIENT
         for (count in 0..2) {
             assertEquals(DraftStatus.INSUFFICIENT, DockedDraftPillDefaults.draftStatus(count))
-            assertEquals("Mínimo 3 requeridos", DockedDraftPillDefaults.statusMessage(count))
+            assertEquals("Minimum 3 required", DockedDraftPillDefaults.statusMessage(count))
             assertEquals(com.seventv.stickers.ui.theme.ErrorRed, DockedDraftPillDefaults.statusColor(count))
             assertFalse("Draft count $count should not be valid for pack export", DockedDraftPillDefaults.isValid(count))
         }
@@ -217,14 +217,14 @@ class ComponentsTest {
         // 3 to 30 stickers: READY
         for (count in 3..30) {
             assertEquals(DraftStatus.READY, DockedDraftPillDefaults.draftStatus(count))
-            assertEquals("Listo para WhatsApp", DockedDraftPillDefaults.statusMessage(count))
+            assertEquals("Ready for WhatsApp", DockedDraftPillDefaults.statusMessage(count))
             assertEquals(com.seventv.stickers.ui.theme.WhatsAppGreen, DockedDraftPillDefaults.statusColor(count))
             assertTrue("Draft count $count should be valid for pack export", DockedDraftPillDefaults.isValid(count))
         }
 
         // More than 30 stickers: EXCEEDED
         assertEquals(DraftStatus.EXCEEDED, DockedDraftPillDefaults.draftStatus(31))
-        assertEquals("Límite excedido", DockedDraftPillDefaults.statusMessage(31))
+        assertEquals("Limit exceeded", DockedDraftPillDefaults.statusMessage(31))
         assertEquals(DockedDraftPillDefaults.WarningOrange, DockedDraftPillDefaults.statusColor(31))
         assertFalse("Draft count 31 should not be valid for pack export", DockedDraftPillDefaults.isValid(31))
 
@@ -251,11 +251,11 @@ class ComponentsTest {
         assertFalse(DraftBottomSheetDefaults.canCreate(count = 31, packName = "My Pack"))
 
         // Helper text evaluation
-        assertEquals("Añade al menos 3 stickers para exportar a WhatsApp", DraftBottomSheetDefaults.helperText(0))
-        assertEquals("Añade al menos 3 stickers para exportar a WhatsApp", DraftBottomSheetDefaults.helperText(2))
+        assertEquals("Add at least 3 stickers to export to WhatsApp", DraftBottomSheetDefaults.helperText(0))
+        assertEquals("Add at least 3 stickers to export to WhatsApp", DraftBottomSheetDefaults.helperText(2))
         org.junit.Assert.assertNull(DraftBottomSheetDefaults.helperText(3))
         org.junit.Assert.assertNull(DraftBottomSheetDefaults.helperText(30))
-        assertEquals("El límite máximo es de 30 stickers por paquete", DraftBottomSheetDefaults.helperText(31))
+        assertEquals("Maximum limit is 30 stickers per pack", DraftBottomSheetDefaults.helperText(31))
     }
 
     @Test
@@ -279,18 +279,18 @@ class ComponentsTest {
         )
 
         // Labels
-        assertEquals("Sincronizado", PackHeroCardDefaults.statusLabel(PackSyncStatus.SYNCED))
-        assertEquals("Pendiente", PackHeroCardDefaults.statusLabel(PackSyncStatus.PENDING))
-        assertEquals("No exportado", PackHeroCardDefaults.statusLabel(PackSyncStatus.NOT_EXPORTED))
+        assertEquals("Synced", PackHeroCardDefaults.statusLabel(PackSyncStatus.SYNCED))
+        assertEquals("Pending", PackHeroCardDefaults.statusLabel(PackSyncStatus.PENDING))
+        assertEquals("Not exported", PackHeroCardDefaults.statusLabel(PackSyncStatus.NOT_EXPORTED))
 
         // Emojis / Chips
         assertEquals("🟢", PackHeroCardDefaults.statusEmoji(PackSyncStatus.SYNCED))
         assertEquals("🟡", PackHeroCardDefaults.statusEmoji(PackSyncStatus.PENDING))
         assertEquals("⚪", PackHeroCardDefaults.statusEmoji(PackSyncStatus.NOT_EXPORTED))
 
-        assertEquals("🟢 Sincronizado", PackHeroCardDefaults.statusChipText(PackSyncStatus.SYNCED))
-        assertEquals("🟡 Pendiente", PackHeroCardDefaults.statusChipText(PackSyncStatus.PENDING))
-        assertEquals("⚪ No exportado", PackHeroCardDefaults.statusChipText(PackSyncStatus.NOT_EXPORTED))
+        assertEquals("🟢 Synced", PackHeroCardDefaults.statusChipText(PackSyncStatus.SYNCED))
+        assertEquals("🟡 Pending", PackHeroCardDefaults.statusChipText(PackSyncStatus.PENDING))
+        assertEquals("⚪ Not exported", PackHeroCardDefaults.statusChipText(PackSyncStatus.NOT_EXPORTED))
 
         // Domain model helper
         val pendingPack = StickerPack(
@@ -421,21 +421,21 @@ class ComponentsTest {
         // 2. Animated emote to static pack -> incompatible format
         assertFalse(AddToExistingPackDialogDefaults.isPackCompatible(staticPack, listOf(animEmote)))
         assertEquals(
-            "Incompatible (el pack es estático)",
+            "Incompatible (pack is static)",
             AddToExistingPackDialogDefaults.incompatibilityReason(staticPack, listOf(animEmote))
         )
 
         // 3. Static emote to animated pack -> incompatible format
         assertFalse(AddToExistingPackDialogDefaults.isPackCompatible(animPack, listOf(staticEmote1)))
         assertEquals(
-            "Incompatible (el pack es animado)",
+            "Incompatible (pack is animated)",
             AddToExistingPackDialogDefaults.incompatibilityReason(animPack, listOf(staticEmote1))
         )
 
         // 4. Mixed emotes (both animated & static) -> incompatible
         assertFalse(AddToExistingPackDialogDefaults.isPackCompatible(staticPack, listOf(staticEmote1, animEmote)))
         assertEquals(
-            "Selección mixta: contiene emotes animados y estáticos",
+            "Mixed selection: contains animated and static emotes",
             AddToExistingPackDialogDefaults.incompatibilityReason(staticPack, listOf(staticEmote1, animEmote))
         )
 
@@ -451,7 +451,7 @@ class ComponentsTest {
         )
         assertFalse(AddToExistingPackDialogDefaults.isPackCompatible(animPack, listOf(animEmote, animEmote2)))
         assertEquals(
-            "Supera el límite de 30 (quedan 1 espacios)",
+            "Exceeds 30 limit (1 slots left)",
             AddToExistingPackDialogDefaults.incompatibilityReason(animPack, listOf(animEmote, animEmote2))
         )
 

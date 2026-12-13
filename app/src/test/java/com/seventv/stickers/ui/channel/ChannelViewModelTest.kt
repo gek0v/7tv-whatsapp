@@ -1,8 +1,10 @@
 package com.seventv.stickers.ui.channel
 
 import android.content.Context
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.engine.PackSplittingEngine
 import com.seventv.stickers.core.domain.engine.SplitPlan
 import com.seventv.stickers.core.domain.manager.PackImportManager
@@ -375,7 +377,10 @@ class ChannelViewModelTest {
         assertFalse(viewModel.uiState.value.isAddToExistingPackDialogOpen)
         assertFalse(viewModel.uiState.value.isAddingToPack)
         assertEquals(listOf(emote3), viewModel.uiState.value.draftEmotes)
-        assertEquals("¡2 stickers añadidos a \"Target Pack\"!", viewModel.uiState.value.addToPackSuccessMessage)
+        assertEquals(
+            UiText.PluralResource(R.plurals.add_to_pack_success, 2, 2, "Target Pack"),
+            viewModel.uiState.value.addToPackSuccessMessage
+        )
         assertNull(viewModel.uiState.value.addToPackErrorMessage)
 
         viewModel.onClearAddToPackMessages()
@@ -397,7 +402,10 @@ class ChannelViewModelTest {
 
         assertFalse(viewModel.uiState.value.isAddingToPack)
         assertEquals(listOf(emote1), viewModel.uiState.value.draftEmotes)
-        assertEquals("El paquete supera el límite de 30 stickers (actual: 31)", viewModel.uiState.value.addToPackErrorMessage)
+        assertEquals(
+            UiText.StringResource(R.string.error_exceeds_pack_limit, 30, 31),
+            viewModel.uiState.value.addToPackErrorMessage
+        )
         assertNull(viewModel.uiState.value.addToPackSuccessMessage)
     }
 

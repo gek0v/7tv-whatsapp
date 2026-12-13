@@ -1,5 +1,7 @@
 package com.seventv.stickers.core.domain.validator
 
+import com.seventv.stickers.R
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.PackSticker
 import com.seventv.stickers.core.domain.model.StickerPack
 import java.io.File
@@ -12,13 +14,16 @@ data class StickerIssue(
     val stickerId: String,
     val emoteName: String,
     val reason: String,
-    val technicalDetails: String? = null
+    val technicalDetails: String? = null,
+    val reasonUiText: UiText = UiText.DynamicString(reason),
+    val technicalDetailsUiText: UiText? = technicalDetails?.let { UiText.DynamicString(it) }
 )
 
 data class StickerPackInspectionReport(
     val packIdentifier: String,
     val issues: List<StickerIssue> = emptyList(),
-    val packIssues: List<String> = emptyList()
+    val packIssues: List<String> = emptyList(),
+    val packIssueTexts: List<UiText> = packIssues.map { UiText.DynamicString(it) }
 ) {
     val isValid: Boolean get() = issues.isEmpty() && packIssues.isEmpty()
 }
@@ -47,28 +52,35 @@ object StickerPackInspector {
     fun inspect(pack: StickerPack, baseDir: File? = null): StickerPackInspectionReport {
         val issues = mutableListOf<StickerIssue>()
         val packIssues = mutableListOf<String>()
+        val packIssueTexts = mutableListOf<UiText>()
 
         // Pack-level checks
         if (pack.stickers.size < MIN_STICKERS) {
-            packIssues.add("El paquete tiene ${pack.stickers.size} stickers. WhatsApp requiere un mínimo de 3 stickers por paquete.")
+            packIssues.add("Pack has ${pack.stickers.size} stickers. WhatsApp requires at least 3 stickers per pack.")
+            packIssueTexts.add(UiText.StringResource(R.string.inspector_pack_min_stickers, pack.stickers.size))
         } else if (pack.stickers.size > MAX_STICKERS) {
-            packIssues.add("El paquete tiene ${pack.stickers.size} stickers. WhatsApp permite un máximo de 30 stickers por paquete.")
+            packIssues.add("Pack has ${pack.stickers.size} stickers. WhatsApp allows up to 30 stickers per pack.")
+            packIssueTexts.add(UiText.StringResource(R.string.inspector_pack_max_stickers, pack.stickers.size))
         }
 
         // Tray icon checks
         if (pack.trayImagePath.isBlank()) {
-            packIssues.add("El paquete no tiene un icono de bandeja asignado.")
+            packIssues.add("Pack has no assigned tray icon.")
+            packIssueTexts.add(UiText.StringResource(R.string.inspector_pack_missing_tray))
         } else {
             val trayFile = resolveFile(pack.trayImagePath, baseDir)
             if (trayFile.exists()) {
                 if (trayFile.length() == 0L) {
-                    packIssues.add("El icono de bandeja (tray icon) está vacío (0 bytes).")
+                    packIssues.add("Tray icon file is empty (0 bytes).")
+                    packIssueTexts.add(UiText.StringResource(R.string.inspector_pack_empty_tray))
                 } else if (trayFile.length() > MAX_TRAY_BYTES) {
                     val trayKb = trayFile.length() / 1024
-                    packIssues.add("El icono de bandeja supera el límite de 50 KB de WhatsApp (${trayKb} KB > 50 KB).")
+                    packIssues.add("Tray icon exceeds WhatsApp's 50 KB limit (${trayKb} KB > 50 KB).")
+                    packIssueTexts.add(UiText.StringResource(R.string.inspector_pack_tray_too_large, trayKb))
                 }
             } else if (baseDir != null || File(pack.trayImagePath).isAbsolute) {
-                packIssues.add("El icono de bandeja (tray icon) no existe: ${trayFile.name}")
+                packIssues.add("Tray icon file does not exist: ${trayFile.name}")
+                packIssueTexts.add(UiText.StringResource(R.string.inspector_pack_tray_missing_file, trayFile.name))
             }
         }
 
@@ -80,8 +92,13 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "El archivo del sticker no existe en el almacenamiento local.",
-                        technicalDetails = "Ruta: ${file.absolutePath}"
+                        reason = "Sticker file does not exist in local storage.",
+                        technicalDetails = "Path: ${file.absolutePath}",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_missing),
+                        technicalDetailsUiText = UiText.StringResource(
+                            R.string.inspector_sticker_missing_path,
+                            file.absolutePath
+                        )
                     )
                 )
                 continue
@@ -93,8 +110,10 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "El archivo del sticker está vacío (0 bytes).",
-                        technicalDetails = "0 bytes"
+                        reason = "Sticker file is empty (0 bytes).",
+                        technicalDetails = "0 bytes",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_empty),
+                        technicalDetailsUiText = UiText.DynamicString("0 bytes")
                     )
                 )
                 continue
@@ -107,8 +126,9 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "El archivo supera el límite de WhatsApp para stickers animados (${sizeKb} KB > 500 KB).",
-                        technicalDetails = "$length bytes"
+                        reason = "File exceeds WhatsApp's limit for animated stickers (${sizeKb} KB > 500 KB).",
+                        technicalDetails = "$length bytes",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_too_large_anim, sizeKb)
                     )
                 )
                 continue
@@ -118,8 +138,9 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "El archivo supera el límite de WhatsApp para stickers estáticos (${sizeKb} KB > 100 KB).",
-                        technicalDetails = "$length bytes"
+                        reason = "File exceeds WhatsApp's limit for static stickers (${sizeKb} KB > 100 KB).",
+                        technicalDetails = "$length bytes",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_too_large_static, sizeKb)
                     )
                 )
                 continue
@@ -132,7 +153,8 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "No tiene ningún emoji asociado (WhatsApp requiere entre 1 y 3 emojis)."
+                        reason = "No associated emoji (WhatsApp requires 1 to 3 emojis).",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_no_emoji)
                     )
                 )
                 continue
@@ -141,7 +163,8 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "Tiene demasiados emojis asociados (${validEmojis.size} > máximo 3)."
+                        reason = "Too many associated emojis (${validEmojis.size} > max 3).",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_too_many_emojis, validEmojis.size)
                     )
                 )
                 continue
@@ -154,7 +177,8 @@ object StickerPackInspector {
                     StickerIssue(
                         stickerId = sticker.id,
                         emoteName = sticker.emoteName,
-                        reason = "Formato de imagen corrupto o no compatible con WebP."
+                        reason = "Corrupted or unsupported WebP image format.",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_corrupt_webp)
                     )
                 )
                 continue
@@ -166,7 +190,12 @@ object StickerPackInspector {
                         StickerIssue(
                             stickerId = sticker.id,
                             emoteName = sticker.emoteName,
-                            reason = "Dimensiones no válidas: ${metadata.width}x${metadata.height} px (WhatsApp requiere 512x512 px)."
+                            reason = "Invalid dimensions: ${metadata.width}x${metadata.height} px (WhatsApp requires 512x512 px).",
+                            reasonUiText = UiText.StringResource(
+                                R.string.inspector_sticker_bad_dims,
+                                metadata.width,
+                                metadata.height
+                            )
                         )
                     )
                     continue
@@ -179,7 +208,8 @@ object StickerPackInspector {
                         StickerIssue(
                             stickerId = sticker.id,
                             emoteName = sticker.emoteName,
-                            reason = "El paquete es animado pero este sticker es estático (1 fotograma). WhatsApp rechaza paquetes mixtos."
+                            reason = "Pack is animated, but this sticker is static (1 frame). WhatsApp rejects mixed packs.",
+                            reasonUiText = UiText.StringResource(R.string.inspector_sticker_static_in_anim)
                         )
                     )
                     continue
@@ -189,7 +219,11 @@ object StickerPackInspector {
                         StickerIssue(
                             stickerId = sticker.id,
                             emoteName = sticker.emoteName,
-                            reason = "Tiene fotogramas con duración menor a 8 ms (${metadata.minFrameDurationMs} ms). WhatsApp requiere al menos 8 ms por fotograma."
+                            reason = "Has frames shorter than 8 ms (${metadata.minFrameDurationMs} ms). WhatsApp requires at least 8 ms per frame.",
+                            reasonUiText = UiText.StringResource(
+                                R.string.inspector_sticker_short_frame,
+                                metadata.minFrameDurationMs
+                            )
                         )
                     )
                     continue
@@ -199,7 +233,11 @@ object StickerPackInspector {
                         StickerIssue(
                             stickerId = sticker.id,
                             emoteName = sticker.emoteName,
-                            reason = "La duración total supera el máximo de WhatsApp (${metadata.totalDurationMs} ms > 3.000 ms)."
+                            reason = "Total duration exceeds WhatsApp's maximum (${metadata.totalDurationMs} ms > 3,000 ms).",
+                            reasonUiText = UiText.StringResource(
+                                R.string.inspector_sticker_too_long,
+                                metadata.totalDurationMs
+                            )
                         )
                     )
                     continue
@@ -210,7 +248,11 @@ object StickerPackInspector {
                         StickerIssue(
                             stickerId = sticker.id,
                             emoteName = sticker.emoteName,
-                            reason = "El paquete es estático pero este sticker es animado (${metadata.frameCount} fotogramas). WhatsApp rechaza paquetes mixtos."
+                            reason = "Pack is static, but this sticker is animated (${metadata.frameCount} frames). WhatsApp rejects mixed packs.",
+                            reasonUiText = UiText.StringResource(
+                                R.string.inspector_sticker_anim_in_static,
+                                metadata.frameCount
+                            )
                         )
                     )
                     continue
@@ -221,7 +263,8 @@ object StickerPackInspector {
         return StickerPackInspectionReport(
             packIdentifier = pack.identifier,
             issues = issues,
-            packIssues = packIssues
+            packIssues = packIssues,
+            packIssueTexts = packIssueTexts
         )
     }
 

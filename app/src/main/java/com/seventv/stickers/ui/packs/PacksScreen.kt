@@ -73,9 +73,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.seventv.stickers.R
 import com.seventv.stickers.core.domain.model.PackSticker
 import com.seventv.stickers.ui.components.EmoteFullscreenViewer
 import com.seventv.stickers.ui.components.EmoteFullscreenViewerDefaults
@@ -119,8 +122,8 @@ fun PacksScreen(
         if (!validationError.isNullOrBlank()) {
             val userMsg = when {
                 validationError.contains("handleStickerPackPreviewResult", ignoreCase = true) ->
-                    "WhatsApp no pudo validar la vista previa del pack. Comprueba que tenga entre 3 y 30 stickers y formato homogéneo."
-                else -> "Error de WhatsApp: $validationError"
+                    context.getString(R.string.packs_wa_preview_invalid_default)
+                else -> context.getString(R.string.packs_wa_preview_error, validationError)
             }
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(userMsg)
@@ -154,12 +157,14 @@ fun PacksScreen(
                     addPackLauncher.launch(intent)
                 } catch (e: Exception) {
                     pendingExportPackId = null
-                    snackbarHostState.showSnackbar("Error al abrir WhatsApp: ${e.message}")
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.packs_open_wa_error, e.message ?: "")
+                    )
                 }
                 viewModel.onClearExportEvent()
             }
             is WhatsAppExportEvent.Error -> {
-                snackbarHostState.showSnackbar(event.message)
+                snackbarHostState.showSnackbar(event.message.asString(context))
                 viewModel.onClearExportEvent()
             }
             WhatsAppExportEvent.WhatsAppNotInstalled -> {
@@ -180,7 +185,7 @@ fun PacksScreen(
     // Handle user feedback messages
     LaunchedEffect(state.userFeedbackMessage) {
         val msg = state.userFeedbackMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(msg)
+        snackbarHostState.showSnackbar(msg.asString(context))
         viewModel.onClearFeedbackMessage()
     }
 
@@ -198,7 +203,11 @@ fun PacksScreen(
                 title = {
                     Column {
                         Text(
-                            text = if (state.isSelectionMode) "${state.selectedPackIds.size} seleccionados" else "Mis Packs",
+                            text = if (state.isSelectionMode) {
+                                stringResource(R.string.packs_selected_count, state.selectedPackIds.size)
+                            } else {
+                                stringResource(R.string.packs_title)
+                            },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -206,7 +215,7 @@ fun PacksScreen(
                         if (!state.isSelectionMode) {
                             val count = currentPacks.size
                             Text(
-                                text = "$count ${if (count == 1) "paquete" else "paquetes"}",
+                                text = pluralStringResource(R.plurals.packs_count, count, count),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -225,14 +234,20 @@ fun PacksScreen(
                             }
                         ) {
                             Text(
-                                text = if (state.selectedPackIds.size == currentPacks.size) "Deseleccionar" else "Todos",
+                                text = stringResource(
+                                    if (state.selectedPackIds.size == currentPacks.size) {
+                                        R.string.packs_deselect_all
+                                    } else {
+                                        R.string.packs_select_all
+                                    }
+                                ),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         TextButton(onClick = { viewModel.onToggleSelectionMode() }) {
                             Text(
-                                text = "Cancelar",
+                                text = stringResource(R.string.common_cancel),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -240,7 +255,7 @@ fun PacksScreen(
                         if (currentPacks.isNotEmpty()) {
                             TextButton(onClick = { viewModel.onToggleSelectionMode() }) {
                                 Text(
-                                    text = "Seleccionar",
+                                    text = stringResource(R.string.packs_select_mode),
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -268,7 +283,7 @@ fun PacksScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.SystemUpdate,
-                                        contentDescription = "Actualizaciones"
+                                        contentDescription = stringResource(R.string.packs_updates_cd)
                                     )
                                 }
                             }
@@ -287,7 +302,7 @@ fun PacksScreen(
                 ExtendedFloatingActionButton(
                     onClick = onCreatePackClick,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Crear Pack", fontWeight = FontWeight.Bold) },
+                    text = { Text(stringResource(R.string.packs_create_cd), fontWeight = FontWeight.Bold) },
                     shape = RoundedCornerShape(20.dp),
                     containerColor = ElectricCyan,
                     contentColor = NightDarkPurple
@@ -326,7 +341,7 @@ fun PacksScreen(
                             Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                "Eliminar (${state.selectedPackIds.size})",
+                                stringResource(R.string.packs_batch_delete, state.selectedPackIds.size),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -343,7 +358,7 @@ fun PacksScreen(
                                 shape = MaterialTheme.shapes.medium
                             ) {
                                 Text(
-                                    "Combinar (${state.selectedPackIds.size})",
+                                    stringResource(R.string.packs_batch_merge, state.selectedPackIds.size),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -362,7 +377,7 @@ fun PacksScreen(
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Text(
-                                "Añadir a WA (${state.selectedPackIds.size})",
+                                stringResource(R.string.packs_batch_add_wa, state.selectedPackIds.size),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -400,7 +415,7 @@ fun PacksScreen(
                 is PacksLoadState.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = load.message,
+                            text = load.message.asString(),
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium
@@ -453,7 +468,7 @@ fun PacksScreen(
                                     }
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = "No tienes paquetes creados todavía",
+                                        text = stringResource(R.string.packs_empty_title),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
@@ -461,7 +476,7 @@ fun PacksScreen(
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Explora emotes de 7TV o importa un canal completo para crear tus primeros stickers de WhatsApp.",
+                                        text = stringResource(R.string.packs_empty_subtitle),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
@@ -477,7 +492,7 @@ fun PacksScreen(
                                     ) {
                                         Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Explorar emotes", fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(R.string.packs_empty_cta), fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -565,7 +580,7 @@ fun PacksScreen(
         val totalStickers = selectedPacks.sumOf { it.stickers.size }
         val expectedPacksCount = (totalStickers + 29) / 30
         var baseName by remember(state.selectedPackIds) {
-            mutableStateOf(selectedPacks.firstOrNull()?.name ?: "Pack Combinado")
+            mutableStateOf(selectedPacks.firstOrNull()?.name ?: context.getString(R.string.packs_merge_default_name))
         }
 
         AlertDialog(
@@ -574,7 +589,7 @@ fun PacksScreen(
             },
             title = {
                 Text(
-                    text = "Combinar Paquetes",
+                    text = stringResource(R.string.packs_merge_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -582,19 +597,24 @@ fun PacksScreen(
             },
             text = {
                 Column {
+                    val repackHint = if (expectedPacksCount == 1) {
+                        stringResource(R.string.packs_merge_single_pack_hint)
+                    } else {
+                        stringResource(R.string.packs_merge_multi_pack_hint, expectedPacksCount)
+                    }
                     Text(
-                        text = "Se combinarán los ${selectedPacks.size} paquetes seleccionados ($totalStickers stickers en total).\n\n" +
-                                if (expectedPacksCount == 1) {
-                                    "Caben todos en 1 único paquete consolidado."
-                                } else {
-                                    "Se auto-reempaquetarán en $expectedPacksCount paquetes (hasta 30 stickers por paquete)."
-                                },
+                        text = stringResource(
+                            R.string.packs_merge_dialog_body,
+                            selectedPacks.size,
+                            totalStickers,
+                            repackHint
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "Nombre del nuevo paquete:",
+                        text = stringResource(R.string.packs_merge_name_label),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
@@ -626,7 +646,7 @@ fun PacksScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Combinando y reempaquetando...",
+                                text = stringResource(R.string.packs_merging_overlay),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -647,13 +667,13 @@ fun PacksScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
-                    Text("Combinar", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.packs_merge_confirm), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 if (!state.isMergingPacks) {
                     TextButton(onClick = { viewModel.onDismissMergeDialog() }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 }
             },
@@ -668,7 +688,7 @@ fun PacksScreen(
             onDismissRequest = { viewModel.onDismissDeleteDialog() },
             title = {
                 Text(
-                    text = "Eliminar Paquete",
+                    text = stringResource(R.string.packs_delete_single_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -676,7 +696,7 @@ fun PacksScreen(
             },
             text = {
                 Text(
-                    text = "¿Estás seguro de que deseas eliminar '${pack.name}'? Se borrarán sus ${pack.stickers.size} stickers del almacenamiento.",
+                    text = stringResource(R.string.packs_delete_single_message, pack.name, pack.stickers.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -689,12 +709,12 @@ fun PacksScreen(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Eliminar", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.common_delete), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.onDismissDeleteDialog() }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -707,7 +727,7 @@ fun PacksScreen(
             onDismissRequest = { viewModel.onDismissBulkDeleteDialog() },
             title = {
                 Text(
-                    text = "Eliminar Paquetes",
+                    text = stringResource(R.string.packs_delete_multi_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -715,7 +735,7 @@ fun PacksScreen(
             },
             text = {
                 Text(
-                    text = "¿Estás seguro de que deseas eliminar los ${state.selectedPackIds.size} paquetes seleccionados? Se borrarán todos sus stickers del almacenamiento.",
+                    text = stringResource(R.string.packs_delete_multi_message, state.selectedPackIds.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -728,12 +748,12 @@ fun PacksScreen(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Eliminar Todos", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.packs_delete_all_confirm), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.onDismissBulkDeleteDialog() }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -748,7 +768,7 @@ fun PacksScreen(
             onDismissRequest = { viewModel.onDismissRenameDialog() },
             title = {
                 Text(
-                    text = "Editar Nombre del Pack",
+                    text = stringResource(R.string.packs_rename_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -757,7 +777,7 @@ fun PacksScreen(
             text = {
                 Column {
                     Text(
-                        text = "Introduce el nuevo nombre para este paquete de stickers:",
+                        text = stringResource(R.string.packs_rename_prompt),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -785,12 +805,12 @@ fun PacksScreen(
                     },
                     enabled = newName.isNotBlank()
                 ) {
-                    Text("Guardar", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.common_save), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.onDismissRenameDialog() }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -800,12 +820,14 @@ fun PacksScreen(
     // Duplicate Pack Dialog
     if (state.isDuplicateDialogOpen && state.packToDuplicate != null) {
         val pack = state.packToDuplicate!!
-        var duplicateName by remember(pack.identifier) { mutableStateOf("${pack.name} (Copia)") }
+        var duplicateName by remember(pack.identifier) {
+            mutableStateOf(context.getString(R.string.packs_duplicate_suffix, pack.name))
+        }
         AlertDialog(
             onDismissRequest = { viewModel.onDismissDuplicateDialog() },
             title = {
                 Text(
-                    text = "Duplicar Paquete",
+                    text = stringResource(R.string.packs_duplicate_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -814,7 +836,7 @@ fun PacksScreen(
             text = {
                 Column {
                     Text(
-                        text = "Introduce el nombre para el paquete duplicado:",
+                        text = stringResource(R.string.packs_duplicate_prompt),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -842,12 +864,12 @@ fun PacksScreen(
                     },
                     enabled = duplicateName.isNotBlank()
                 ) {
-                    Text("Duplicar", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.common_duplicate), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.onDismissDuplicateDialog() }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -867,7 +889,7 @@ fun PacksScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "WhatsApp no encontrado",
+                        text = stringResource(R.string.packs_wa_missing_title),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -875,7 +897,7 @@ fun PacksScreen(
             },
             text = {
                 Text(
-                    text = "WhatsApp Estándar (com.whatsapp) no parece estar instalado en tu dispositivo. Instálalo desde Google Play Store para poder añadir tus stickers.",
+                    text = stringResource(R.string.packs_wa_standard_missing_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -888,7 +910,7 @@ fun PacksScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
-                    Text("Entendido", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.common_got_it), fontWeight = FontWeight.Bold)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh

@@ -15,7 +15,7 @@ object ActiveDraftBannerDefaults {
         "$count/$maxCount stickers"
 
     fun subtitleText(count: Int): String =
-        if (count >= MIN_STICKERS) "Listo para crear pack" else "(Mínimo 3 stickers)"
+        if (count >= MIN_STICKERS) "Ready to create pack" else "(Minimum 3 stickers)"
 }
 
 /**

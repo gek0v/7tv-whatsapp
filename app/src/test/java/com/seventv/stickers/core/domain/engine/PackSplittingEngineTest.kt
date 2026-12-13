@@ -207,12 +207,12 @@ class PackSplittingEngineTest {
         val plans = (result as StickerResult.Success<List<SplitPlan>>).data
         assertEquals(2, plans.size)
 
-        assertEquals("MixPack (Estáticos)", plans[0].packName)
+        assertEquals("MixPack (Static)", plans[0].packName)
         assertFalse(plans[0].isAnimated)
         assertEquals(10, plans[0].emotes.size)
         assertEquals(staticEmotes, plans[0].emotes)
 
-        assertEquals("MixPack (Animados)", plans[1].packName)
+        assertEquals("MixPack (Animated)", plans[1].packName)
         assertTrue(plans[1].isAnimated)
         assertEquals(10, plans[1].emotes.size)
         assertEquals(animatedEmotes, plans[1].emotes)
@@ -230,16 +230,16 @@ class PackSplittingEngineTest {
         assertEquals(3, plans.size)
 
         // Static splits into 18 and 17
-        assertEquals("Channel (Estáticos) Part 1", plans[0].packName)
+        assertEquals("Channel (Static) Part 1", plans[0].packName)
         assertFalse(plans[0].isAnimated)
         assertEquals(18, plans[0].emotes.size)
 
-        assertEquals("Channel (Estáticos) Part 2", plans[1].packName)
+        assertEquals("Channel (Static) Part 2", plans[1].packName)
         assertFalse(plans[1].isAnimated)
         assertEquals(17, plans[1].emotes.size)
 
         // Animated stays in 1 pack
-        assertEquals("Channel (Animados)", plans[2].packName)
+        assertEquals("Channel (Animated)", plans[2].packName)
         assertTrue(plans[2].isAnimated)
         assertEquals(10, plans[2].emotes.size)
 
@@ -258,11 +258,11 @@ class PackSplittingEngineTest {
         assertTrue(resultStatic is StickerResult.Success)
         val plansStatic = (resultStatic as StickerResult.Success<List<SplitPlan>>).data
         assertEquals(1, plansStatic.size)
-        assertEquals("Streamer (Estáticos)", plansStatic[0].packName)
+        assertEquals("Streamer (Static)", plansStatic[0].packName)
         assertFalse(plansStatic[0].isAnimated)
         assertEquals(static5, plansStatic[0].emotes)
 
-        // 1 static + 5 animated -> animated is partitioned with format suffix "(Animados)", static discarded
+        // 1 static + 5 animated -> animated is partitioned with format suffix "(Animated)", static discarded
         val static1 = createEmotes(1, isAnimated = false, prefix = "s")
         val animated5 = createEmotes(5, isAnimated = true, prefix = "a")
         val mixedAnim = static1 + animated5
@@ -271,7 +271,7 @@ class PackSplittingEngineTest {
         assertTrue(resultAnim is StickerResult.Success)
         val plansAnim = (resultAnim as StickerResult.Success<List<SplitPlan>>).data
         assertEquals(1, plansAnim.size)
-        assertEquals("Streamer (Animados)", plansAnim[0].packName)
+        assertEquals("Streamer (Animated)", plansAnim[0].packName)
         assertTrue(plansAnim[0].isAnimated)
         assertEquals(animated5, plansAnim[0].emotes)
     }

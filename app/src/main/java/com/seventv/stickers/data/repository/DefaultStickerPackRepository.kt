@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import com.seventv.stickers.R
 import com.seventv.stickers.whatsapp.StickerContentProvider
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
@@ -391,7 +392,10 @@ class DefaultStickerPackRepository(
             val isAnimated = sourcePacks.first().pack.isAnimated
             if (sourcePacks.any { it.pack.isAnimated != isAnimated }) {
                 return@withContext StickerResult.Failure(
-                    StickerError.UnsupportedFormat("No se pueden combinar paquetes animados y estáticos juntos.")
+                    StickerError.UnsupportedFormat(
+                        context?.getString(R.string.packs_error_merge_mixed)
+                            ?: "Cannot merge animated and static packs together."
+                    )
                 )
             }
 
@@ -617,7 +621,10 @@ class DefaultStickerPackRepository(
             val packIsAnimated = pack.pack.isAnimated
             if (emotes.any { it.isAnimated != packIsAnimated }) {
                 return@withContext StickerResult.Failure(
-                    StickerError.UnsupportedFormat("No puedes mezclar stickers animados y estáticos en el mismo pack")
+                    StickerError.UnsupportedFormat(
+                        context?.getString(R.string.packs_error_add_mixed)
+                            ?: "Cannot mix animated and static stickers in the same pack"
+                    )
                 )
             }
 
@@ -719,7 +726,10 @@ class DefaultStickerPackRepository(
             val validEmojis = emojis.map { it.trim() }.filter { it.isNotEmpty() }
             if (validEmojis.isEmpty() || validEmojis.size > 3) {
                 return@withContext StickerResult.Failure(
-                    StickerError.ValidationError("Cada sticker debe tener entre 1 y 3 emojis válidos.")
+                    StickerError.ValidationError(
+                        context?.getString(R.string.packs_error_emoji_range)
+                            ?: "Each sticker must have 1 to 3 valid emojis."
+                    )
                 )
             }
             val packIdentifier = stickerDao.getPackIdentifierForSticker(stickerId)
@@ -793,7 +803,10 @@ class DefaultStickerPackRepository(
             val existingStickers = packWithStickers.stickers.sortedBy { it.sortOrder }
             val targetSticker = existingStickers.firstOrNull { it.id == stickerId }
                 ?: return@withContext StickerResult.Failure(
-                    StickerError.ValidationError("Sticker no encontrado en el paquete: $stickerId")
+                    StickerError.ValidationError(
+                        context?.getString(R.string.packs_error_sticker_not_found, stickerId)
+                            ?: "Sticker not found in pack: $stickerId"
+                    )
                 )
 
             val newOrderedIds = listOf(stickerId) + existingStickers.map { it.id }.filter { it != stickerId }
@@ -947,13 +960,19 @@ class DefaultStickerPackRepository(
             val originSetId = packWithStickers.pack.originSetId
             if (originSetId.isNullOrBlank()) {
                 return@withContext StickerResult.Failure(
-                    StickerError.ValidationError("Este paquete no está vinculado a un conjunto de emotes de 7TV.")
+                    StickerError.ValidationError(
+                        context?.getString(R.string.packs_sync_not_linked)
+                            ?: "This pack is not linked to a 7TV emote set."
+                    )
                 )
             }
 
             val repo = sevenTvRepository
                 ?: return@withContext StickerResult.Failure(
-                    StickerError.NetworkError(message = "Repositorio de 7TV no disponible")
+                    StickerError.NetworkError(
+                        message = context?.getString(R.string.packs_error_repo_unavailable)
+                            ?: "7TV repository is unavailable."
+                    )
                 )
 
             val existingEmoteIds = packWithStickers.stickers.map { it.emoteId }.toSet()

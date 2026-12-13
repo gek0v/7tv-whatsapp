@@ -19,6 +19,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.media.animated.DefaultFrameExtractor
@@ -138,7 +139,11 @@ class DefaultSoundStickerExporter(
         val outputFile = File(studioDir, "7tv_sound_sticker_${System.currentTimeMillis()}.mp4")
 
         try {
-            onProgress(0.05f, "Extrayendo fotogramas...")
+            val extractingMsg = context.getString(
+                if (videoUri != null) R.string.studio_progress_extracting_video
+                else R.string.studio_progress_extracting_image
+            )
+            onProgress(0.05f, extractingMsg)
             var ownsFrameBitmaps = false
             val rawFrames: List<AnimationFrame> = when {
                 !preExtractedFrames.isNullOrEmpty() -> preExtractedFrames
@@ -187,7 +192,8 @@ class DefaultSoundStickerExporter(
                 }
             }
 
-            onProgress(0.20f, "Codificando vídeo 512x512...")
+            val encodingVideoMsg = context.getString(R.string.studio_progress_encoding_video)
+            onProgress(0.20f, encodingVideoMsg)
             encodeVideoTrack(
                 yuvFrames = yuvFrames,
                 frameDurations = frameDurations,
@@ -195,11 +201,11 @@ class DefaultSoundStickerExporter(
                 outputFile = tempVideo,
                 loopMode = loopMode,
                 onVideoProgress = { frac ->
-                    onProgress(0.20f + frac * 0.40f, "Codificando vídeo 512x512...")
+                    onProgress(0.20f + frac * 0.40f, encodingVideoMsg)
                 }
             )
 
-            onProgress(0.62f, "Recortando y codificando audio...")
+            onProgress(0.62f, context.getString(R.string.studio_progress_encoding_audio))
             encodeTrimmedAudioTrack(
                 audioUri = audioUri,
                 trimStartMs = trimStartMs,
@@ -207,7 +213,7 @@ class DefaultSoundStickerExporter(
                 outputFile = tempAudio
             )
 
-            onProgress(0.85f, "Ensamblando MP4 final...")
+            onProgress(0.85f, context.getString(R.string.studio_progress_muxing))
             remuxTracks(
                 videoFile = tempVideo,
                 audioFile = tempAudio,
@@ -215,13 +221,15 @@ class DefaultSoundStickerExporter(
             )
 
             if (!outputFile.exists() || outputFile.length() <= 0L) {
-                return@withContext StickerResult.Failure(StickerError.NativeEncodingFailed("El MP4 generado está vacío"))
+                return@withContext StickerResult.Failure(
+                    StickerError.NativeEncodingFailed(context.getString(R.string.studio_muxer_empty_mp4))
+                )
             }
 
-            onProgress(0.95f, "Guardando en la galería...")
+            onProgress(0.95f, context.getString(R.string.studio_progress_saving))
             val (galleryUri, savedToGallery) = saveToGalleryOrShareUri(outputFile)
 
-            onProgress(1.0f, "¡Listo!")
+            onProgress(1.0f, context.getString(R.string.studio_progress_done))
             StickerResult.Success(
                 SoundStickerExportResult(
                     galleryUri = galleryUri,
@@ -233,10 +241,16 @@ class DefaultSoundStickerExporter(
             )
         } catch (e: OutOfMemoryError) {
             outputFile.delete()
-            StickerResult.Failure(StickerError.NativeEncodingFailed("Memoria insuficiente para procesar el sticker"))
+            StickerResult.Failure(
+                StickerError.NativeEncodingFailed(context.getString(R.string.studio_muxer_oom))
+            )
         } catch (e: Exception) {
             outputFile.delete()
-            StickerResult.Failure(StickerError.NativeEncodingFailed(e.message ?: "Error generando MP4"))
+            StickerResult.Failure(
+                StickerError.NativeEncodingFailed(
+                    e.message ?: context.getString(R.string.studio_error_export_generic)
+                )
+            )
         } finally {
             tempVideo.delete()
             tempAudio.delete()
@@ -501,7 +515,7 @@ class DefaultSoundStickerExporter(
                 }
             }
             if (audioTrackIndex < 0 || inputFormat == null) {
-                throw IllegalStateException("No se encontró ninguna pista de audio válida")
+                throw IllegalStateException(context.getString(R.string.studio_muxer_no_audio_track))
             }
 
             extractor.selectTrack(audioTrackIndex)
@@ -767,7 +781,7 @@ class DefaultSoundStickerExporter(
             }
 
             if (srcVideoTrack < 0 || videoFmt == null || srcAudioTrack < 0 || audioFmt == null) {
-                throw IllegalStateException("Pistas temporales incompletas para ensamblar MP4")
+                throw IllegalStateException(context.getString(R.string.studio_muxer_incomplete_tracks))
             }
 
             videoExtractor.selectTrack(srcVideoTrack)

@@ -1,5 +1,6 @@
 package com.seventv.stickers.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -20,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.seventv.stickers.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -68,12 +71,17 @@ import com.seventv.stickers.ui.theme.ElectricCyan
 import com.seventv.stickers.ui.theme.GlassSurfaceBar
 import com.seventv.stickers.ui.theme.NeonFuchsia
 
-sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
-    data object Explore : Screen("explore", "Explorar", Icons.Default.Search)
-    data object Channel : Screen("channel", "Canales", Icons.Default.Tv)
-    data object Studio : Screen("studio", "Crear", Icons.Default.MusicNote)
-    data object Packs : Screen("packs", "Mis Packs", Icons.Default.Folder)
-    data object PackDetail : Screen("pack_detail/{packId}", "Detalle", Icons.Default.Folder) {
+sealed class Screen(
+    val route: String,
+    val title: String,
+    @StringRes val titleRes: Int,
+    val icon: ImageVector
+) {
+    data object Explore : Screen("explore", "Explore", R.string.nav_explore, Icons.Default.Search)
+    data object Channel : Screen("channel", "Channels", R.string.nav_channels, Icons.Default.Tv)
+    data object Studio : Screen("studio", "Studio", R.string.nav_studio, Icons.Default.MusicNote)
+    data object Packs : Screen("packs", "My Packs", R.string.nav_packs, Icons.Default.Folder)
+    data object PackDetail : Screen("pack_detail/{packId}", "Pack Detail", R.string.nav_pack_detail, Icons.Default.Folder) {
         fun createRoute(packId: String): String = "pack_detail/$packId"
     }
 }
@@ -160,16 +168,18 @@ fun AppNavigation(
                             ) {
                                 bottomNavItems.forEach { screen ->
                                     val isSelected = currentRoute == screen.route
+                                    val label = stringResource(screen.titleRes)
                                     NavigationBarItem(
                                         icon = {
                                             Icon(
                                                 imageVector = screen.icon,
-                                                contentDescription = screen.title
+                                                contentDescription = label
                                             )
                                         },
                                         label = {
                                             Text(
-                                                text = screen.title,
+                                                text = label,
+                                                maxLines = 1,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                             )
                                         },

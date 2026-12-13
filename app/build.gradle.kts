@@ -62,6 +62,10 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+            isIncludeAndroidResources = true
+            all {
+                it.jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED")
+            }
         }
     }
 }

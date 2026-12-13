@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">7TV Stickers</string>
+
+    <!-- Común -->
+    <string name="common_close">Cerrar</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_save">Guardar</string>
+    <string name="common_delete">Eliminar</string>
+    <string name="common_remove">Quitar</string>
+    <string name="common_share">Compartir</string>
+    <string name="common_retry">Reintentar</string>
+    <string name="common_clear">Limpiar</string>
+    <string name="common_back">Volver</string>
+    <string name="common_got_it">Entendido</string>
+    <string name="common_all">Todos</string>
+    <string name="common_animated">Animado</string>
+    <string name="common_static">Estático</string>
+    <string name="common_inspect">Inspeccionar</string>
+    <string name="common_draft">Borrador</string>
+    <string name="common_audio">Audio</string>
+    <string name="common_rename">Renombrar</string>
+    <string name="common_duplicate">Duplicar</string>
+    <string name="common_view_packs">Ver packs</string>
+    <string name="common_pack_default">Pack</string>
+    <string name="common_background_label">Fondo:</string>
+    <string name="common_animated_badge">ANIM</string>
+    <string name="common_static_badge">ESTÁTICO</string>
+
+    <!-- Navegación -->
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_channels">Canales</string>
+    <string name="nav_studio">Crear</string>
+    <string name="nav_packs">Mis Packs</string>
+    <string name="nav_pack_detail">Detalle</string>
+
+    <!-- Modos del Simulador de Chat -->
+    <string name="chat_mode_wa_dark">WA Oscuro</string>
+    <string name="chat_mode_wa_light">WA Claro</string>
+    <string name="chat_mode_checkerboard">Malla</string>
+
+    <!-- Barra de Búsqueda y Filtros -->
+    <string name="search_emotes_hint">Buscar emotes en 7TV…</string>
+    <string name="search_cd_search">Buscar</string>
+    <string name="search_cd_clear">Limpiar búsqueda</string>
+    <string name="search_cd_paste_url">Pegar enlace directo</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_animated">Animados</string>
+    <string name="filter_static">Estáticos</string>
+    <string name="explore_category_trending">🔥 Tendencias</string>
+    <string name="explore_category_top">⭐ Populares</string>
+
+    <!-- Píldora y Hoja de Borrador -->
+    <string name="draft_pill_min_required">Mínimo 3 requeridos</string>
+    <string name="draft_pill_ready">Listo para WhatsApp</string>
+    <string name="draft_pill_exceeded">Límite excedido</string>
+    <string name="draft_pill_review_cta">Revisar Pack ▶</string>
+    <string name="draft_counter_format">%1$d / %2$d stickers</string>
+    <string name="draft_sheet_title">Borrador del Paquete</string>
+    <string name="draft_sheet_name_label">Nombre del paquete</string>
+    <string name="draft_sheet_name_placeholder">Ej: Mis Favoritos 7TV</string>
+    <string name="draft_sheet_stickers_count">Stickers en el paquete (%1$d)</string>
+    <string name="draft_sheet_empty">El borrador está vacío. Añade emotes desde la búsqueda.</string>
+    <string name="draft_sheet_remove_cd">Quitar %1$s</string>
+    <string name="draft_sheet_helper_insufficient">Añade al menos 3 stickers para exportar a WhatsApp</string>
+    <string name="draft_sheet_helper_exceeded">El límite máximo es de 30 stickers por paquete</string>
+    <string name="draft_sheet_create_cta">Crear Paquete</string>
+    <string name="draft_sheet_add_existing_cta">Añadir a un pack existente…</string>
+
+    <!-- Diálogo Añadir a Pack Existente -->
+    <string name="add_existing_title">Añadir a un pack</string>
+    <plurals name="selected_stickers_count">
+        <item quantity="one">%1$d sticker seleccionado</item>
+        <item quantity="many">%1$d stickers seleccionados</item>
+        <item quantity="other">%1$d stickers seleccionados</item>
+    </plurals>
+    <string name="add_existing_empty_title">No tienes paquetes creados todavía</string>
+    <string name="add_existing_empty_subtitle">Crea un paquete primero para poder añadirle stickers.</string>
+    <string name="add_existing_incompatible_mixed">Selección mixta: contiene emotes animados y estáticos</string>
+    <string name="add_existing_incompatible_animated_pack">Incompatible (el pack es animado)</string>
+    <string name="add_existing_incompatible_static_pack">Incompatible (el pack es estático)</string>
+    <string name="add_existing_exceeds_capacity">Supera el límite de 30 (quedan %1$d espacios)</string>
+
+    <!-- Emote Card, Visor Pantalla Completa e Inspector -->
+    <string name="emote_card_add_draft">Añadir al borrador</string>
+    <string name="emote_card_remove_draft">Quitar del borrador</string>
+    <string name="peek_in_draft">En borrador</string>
+    <string name="fullscreen_preparing_gif">Preparando GIF…</string>
+    <string name="fullscreen_preparing_image">Preparando imagen…</string>
+    <string name="fullscreen_share_gif">Compartir GIF animado</string>
+    <string name="fullscreen_share_webp">Compartir imagen WebP</string>
+    <string name="fullscreen_create_with_audio">Crear Sticker con Audio</string>
+    <string name="fullscreen_in_draft_remove">En el borrador (Quitar)</string>
+    <string name="fullscreen_add_to_draft">Añadir al borrador</string>
+
+    <string name="inspector_animated_subtitle">Sticker animado de WhatsApp</string>
+    <string name="inspector_static_subtitle">Sticker estático de WhatsApp</string>
+    <string name="inspector_emojis_title">Emojis de WhatsApp (%1$d / %2$d)</string>
+    <string name="inspector_add_emoji_cd">Añadir emoji</string>
+    <string name="inspector_remove_emoji_cd">Quitar %1$s</string>
+    <string name="inspector_quick_suggestions">Sugerencias rápidas:</string>
+    <string name="inspector_expand_cta">⛶ Expandir</string>
+    <string name="inspector_specs_title">Especificaciones Técnicas</string>
+    <string name="inspector_metric_size">Tamaño</string>
+    <string name="inspector_metric_duration">Duración</string>
+    <string name="inspector_metric_duration_static">Estático</string>
+    <string name="inspector_metric_duration_frame">1 fotograma</string>
+    <string name="inspector_metric_fps_na">N/D</string>
+    <string name="inspector_add_audio_cta">Añadir Audio (Sound Sticker)</string>
+    <string name="inspector_tray_current">Portada actual</string>
+    <string name="inspector_tray_set">Fijar como portada</string>
+
+    <!-- Botones de WhatsApp y Tarjeta Hero -->
+    <string name="wa_add_button_add">Añadir a WhatsApp</string>
+    <string name="wa_add_button_update">Actualizar en WhatsApp</string>
+    <string name="wa_add_button_added">Añadido a WhatsApp</string>
+    <string name="pack_status_synced">Sincronizado</string>
+    <string name="pack_status_pending">Pendiente</string>
+    <string name="pack_status_not_exported">No exportado</string>
+    <string name="pack_by_publisher_format">Por %1$s • %2$s</string>
+    <string name="pack_no_stickers_yet">Sin stickers aún</string>
+    <string name="pack_options_cd">Opciones de %1$s</string>
+
+    <!-- Explorar -->
+    <string name="explore_source_label">7TV • Explorar</string>
+    <string name="explore_empty_query_prompt">Escribe para buscar emotes globales</string>
+    <string name="explore_empty_results">No se encontraron emotes para \"%1$s\"</string>
+    <string name="explore_empty_filter">No hay emotes que coincidan con el filtro seleccionado</string>
+    <string name="explore_creating_pack_title">Creando paquete de stickers…</string>
+    <string name="explore_creating_pack_subtitle">Convirtiendo emotes a WebP para WhatsApp</string>
+    <string name="explore_adding_pack_title">Añadiendo stickers al paquete…</string>
+    <string name="explore_adding_pack_subtitle">Convirtiendo y optimizando WebP para WhatsApp</string>
+    <string name="explore_pack_created">¡Paquete \"%1$s\" creado exitosamente!</string>
+    <string name="explore_min_draft_error">Se requieren al menos %1$d stickers para crear un paquete</string>
+    <string name="explore_search_failed">Error al buscar emotes</string>
+    <string name="explore_no_results_found">No se encontraron resultados</string>
+
+    <!-- Canales -->
+    <string name="channel_default_pack_name">7TV Canal Pack</string>
+    <string name="channel_search_hint">Buscar streamer o emote set (ej: ibai)…</string>
+    <string name="channel_cd_search">Buscar canal</string>
+    <string name="channel_idle_prompt">Busca un streamer o emote set de 7TV\npara ver e importar sus emotes</string>
+    <string name="channel_loading_query">Cargando canal \'%1$s\'…</string>
+    <string name="channel_loading_set">Cargando paquete \'%1$s\'…</string>
+    <string name="channel_sets_and_emotes_summary">%1$d paquetes • %2$d emotes totales</string>
+    <string name="channel_emotes_available">%1$d emotes disponibles</string>
+    <string name="channel_active_badge">Activo en canal</string>
+    <string name="channel_available_sets_title">Paquetes del canal (%1$d)</string>
+    <string name="channel_showing_filtered">Mostrando %1$d emotes</string>
+    <string name="channel_import_selected">Importar (%1$d)</string>
+    <string name="channel_import_full_channel">Importar Canal Completo a WhatsApp (%1$d)</string>
+    <string name="channel_import_set">Importar pack \'%1$s\' a WhatsApp (%2$d)</string>
+    <string name="channel_split_title">✦ División Inteligente</string>
+    <string name="channel_split_description">Se crearán %1$d paquete(s) de stickers divididos inteligentemente (3 a 30 por pack):</string>
+    <string name="channel_split_plan_count">%1$d (%2$s)</string>
+    <string name="channel_split_confirm_cta">Crear Paquetes</string>
+    <string name="channel_import_success">¡%1$d paquete(s) importados con éxito!</string>
+    <string name="channel_import_min_stickers_error">Se requieren al menos 3 emotes para crear un paquete de WhatsApp (seleccionados: %1$d).</string>
+    <string name="channel_load_error_empty">No se encontraron emotes para \'%1$s\'</string>
+    <string name="channel_import_progress_title">Creando packs de %1$s (%2$d/%3$d)</string>
+    <string name="channel_import_progress_subtitle">Procesando sticker %1$d/%2$d (%3$d%%)</string>
+    <string name="channel_import_done_banner">¡%1$d pack(s) de %2$s listos en Mis Packs!</string>
+
+    <!-- Mis Packs y Detalle de Pack -->
+    <string name="packs_title">Mis Packs</string>
+    <plurals name="packs_count">
+        <item quantity="one">%1$d paquete</item>
+        <item quantity="many">%1$d paquetes</item>
+        <item quantity="other">%1$d paquetes</item>
+    </plurals>
+    <string name="packs_selected_count">%1$d seleccionados</string>
+    <string name="packs_select_all">Todos</string>
+    <string name="packs_deselect_all">Deseleccionar</string>
+    <string name="packs_select_mode">Seleccionar</string>
+    <string name="packs_updates_cd">Actualizaciones</string>
+    <string name="packs_create_cd">Crear Pack</string>
+    <string name="packs_empty_title">No tienes paquetes creados todavía</string>
+    <string name="packs_empty_subtitle">Explora emotes de 7TV o importa un canal completo para crear tus primeros stickers de WhatsApp.</string>
+    <string name="packs_empty_cta">Explorar emotes</string>
+    <string name="packs_batch_add_wa">Añadir a WA (%1$d)</string>
+    <string name="packs_batch_merge">Combinar (%1$d)</string>
+    <string name="packs_batch_delete">Eliminar (%1$d)</string>
+    <string name="packs_merging_overlay">Combinando y reempaquetando…</string>
+    <string name="packs_merge_dialog_title">Combinar Paquetes</string>
+    <string name="packs_merge_dialog_body">Se combinarán los %1$d paquetes seleccionados (%2$d stickers en total).\n\n%3$s</string>
+    <string name="packs_merge_single_pack_hint">Caben todos en 1 único paquete consolidado.</string>
+    <string name="packs_merge_multi_pack_hint">Se auto-reempaquetarán en %1$d paquetes (hasta 30 stickers por paquete).</string>
+    <string name="packs_merge_name_label">Nombre del nuevo paquete:</string>
+    <string name="packs_merge_default_name">Pack Combinado</string>
+    <string name="packs_merge_confirm">Combinar</string>
+    <string name="packs_rename_title">Editar Nombre del Pack</string>
+    <string name="packs_rename_prompt">Introduce el nuevo nombre para este paquete de stickers:</string>
+    <string name="packs_duplicate_title">Duplicar Paquete</string>
+    <string name="packs_duplicate_prompt">Introduce el nombre para el paquete duplicado:</string>
+    <string name="packs_duplicate_suffix">%1$s (Copia)</string>
+    <string name="packs_delete_single_title">Eliminar Paquete</string>
+    <string name="packs_delete_single_message">¿Estás seguro de que deseas eliminar \'%1$s\'? Se borrarán sus %2$d stickers del almacenamiento.</string>
+    <string name="packs_delete_multi_title">Eliminar Paquetes</string>
+    <string name="packs_delete_multi_message">¿Estás seguro de que deseas eliminar los %1$d paquetes seleccionados? Se borrarán todos sus stickers del almacenamiento.</string>
+    <string name="packs_delete_all_confirm">Eliminar Todos</string>
+    <string name="packs_wa_missing_title">WhatsApp no encontrado</string>
+    <string name="packs_wa_standard_missing_body">WhatsApp Estándar (com.whatsapp) no parece estar instalado en tu dispositivo. Instálalo desde Google Play Store para poder añadir tus stickers.</string>
+    <string name="packs_wa_any_missing_body">WhatsApp o WhatsApp Business no parece estar instalado en tu dispositivo. Instálalo desde Google Play Store para poder añadir tus stickers.</string>
+    <string name="packs_wa_preview_error">Error de WhatsApp: %1$s</string>
+    <string name="packs_wa_preview_invalid_default">WhatsApp no pudo validar la vista previa del pack. Comprueba que tenga entre 3 y 30 stickers y formato homogéneo.</string>
+    <string name="packs_open_wa_error">Error al abrir WhatsApp: %1$s</string>
+
+    <string name="pack_detail_add_stickers_cd">Añadir stickers</string>
+    <string name="pack_detail_sync_cd">Buscar novedades del canal</string>
+    <string name="pack_detail_rename_cd">Renombrar</string>
+    <string name="pack_detail_reorder_done">Listo</string>
+    <string name="pack_detail_reorder_finish_cd">Terminar de ordenar</string>
+    <string name="pack_detail_reorder_start">Ordenar</string>
+    <string name="pack_detail_reorder_start_cd">Ordenar stickers</string>
+    <string name="pack_detail_capacity_title">Capacidad del Pack</string>
+    <string name="pack_detail_missing_min_stickers">Faltan %1$d para el mínimo de %2$d stickers</string>
+    <string name="pack_detail_issues_banner">⚠️ %1$d sticker(s) con problemas para WhatsApp</string>
+    <string name="pack_detail_incompatible_banner">⚠️ Incompatibilidad con WhatsApp</string>
+    <string name="pack_detail_issues_tap_hint">Toca para ver los detalles y corregirlos.</string>
+    <string name="pack_detail_issues_review">Revisar</string>
+    <string name="pack_detail_reorder_hint">★ El sticker #1 es la portada de WhatsApp • Arrastra para mover</string>
+    <string name="pack_detail_tray_badge">★ Portada</string>
+    <string name="pack_detail_error_badge">⚠ ERROR</string>
+    <string name="pack_detail_drag_cd">Arrastrar</string>
+    <string name="pack_detail_delete_sticker_cd">Eliminar sticker</string>
+    <string name="pack_detail_empty_title">Este paquete no tiene stickers</string>
+    <string name="pack_detail_empty_subtitle">Añade entre 3 y 30 stickers para poder exportarlo a WhatsApp.</string>
+    <string name="pack_detail_empty_cta">Añadir stickers</string>
+    <string name="pack_detail_delete_warning_title">⚠️ Advertencia de WhatsApp</string>
+    <string name="pack_detail_delete_title">Eliminar Sticker</string>
+    <string name="pack_detail_delete_below_min">Al eliminar \'%1$s\', el pack quedará con %2$d stickers.\n\nWhatsApp exige un mínimo de %3$d stickers por paquete. No podrás añadir o actualizar este paquete en WhatsApp hasta que contenga al menos %3$d stickers.\n\n¿Deseas eliminarlo de todas formas?</string>
+    <string name="pack_detail_delete_confirm">¿Estás seguro de que deseas eliminar el sticker \'%1$s\' de este paquete?</string>
+    <string name="pack_detail_sync_new_title">Novedades de %1$s</string>
+    <string name="pack_detail_sync_new_body">Se encontraron %1$d nuevos emotes en el canal. Selecciona los que deseas añadir a este pack (disponibles: %2$d):</string>
+    <string name="pack_detail_sync_adding">Añadiendo…</string>
+    <string name="pack_detail_sync_add_count">Añadir (%1$d)</string>
+    <string name="pack_detail_diagnostic_title">Diagnóstico de WhatsApp</string>
+    <string name="pack_detail_diagnostic_empty">No se detectaron problemas técnicos en los stickers de este paquete.</string>
+    <string name="pack_detail_diagnostic_intro">Los siguientes stickers impiden exportar el paquete a WhatsApp:</string>
+    <string name="pack_detail_diagnostic_clean_cta">Eliminar stickers con error</string>
+    <string name="pack_detail_preview_rejected">WhatsApp rechazó la vista previa del paquete. Revisa los stickers marcados.</string>
+    <string name="pack_detail_up_to_date">¡El paquete ya está al día con el canal de 7TV!</string>
+    <string name="pack_detail_wa_update_btn">Actualizar WA</string>
+    <string name="pack_detail_wa_add_btn">Añadir a WA</string>
+
+    <!-- Modal Añadir Stickers -->
+    <string name="add_stickers_title">Añadir a \'%1$s\'</string>
+    <string name="add_stickers_subtitle">%1$d/30 stickers • %2$s</string>
+    <string name="add_stickers_search_hint">Buscar emotes en 7TV (ej: kekw, pepe)…</string>
+    <string name="add_stickers_empty_prompt">Escribe el nombre de un emote de 7TV arriba para buscar y añadir stickers.</string>
+    <string name="add_stickers_empty_results">No se encontraron emotes en 7TV para \'%1$s\'.</string>
+    <string name="add_stickers_processing">Procesando y añadiendo sticker…</string>
+    <string name="add_stickers_added">Añadido</string>
+    <string name="add_stickers_incompatible">Incompatible</string>
+    <string name="add_stickers_full">Lleno</string>
+    <string name="add_stickers_add">Añadir</string>
+
+    <!-- ViewModel de Packs y Errores -->
+    <string name="packs_error_loading">Error cargando paquetes</string>
+    <string name="packs_error_min_3">WhatsApp requiere al menos 3 stickers por paquete.</string>
+    <string name="packs_error_max_30">WhatsApp permite un máximo de 30 stickers por paquete.</string>
+    <string name="packs_error_invalid_count">El paquete \'%1$s\' tiene %2$d stickers. WhatsApp requiere entre 3 y 30 stickers por paquete.</string>
+    <string name="packs_error_merge_min">Selecciona al menos 2 paquetes para combinarlos.</string>
+    <string name="packs_error_merge_mixed">No se pueden combinar paquetes animados y estáticos juntos.</string>
+    <string name="packs_error_merge_failed">Error al combinar los paquetes</string>
+    <string name="packs_error_merge_total_min">Se necesitan al menos 3 stickers en total para crear un paquete de WhatsApp.</string>
+    <string name="packs_merge_success">Paquetes combinados con éxito (%1$d pack(s) creados)</string>
+    <string name="packs_duplicate_success">Pack duplicado como \'%1$s\'</string>
+    <string name="packs_sticker_deleted">Sticker eliminado</string>
+    <string name="packs_error_delete_sticker">Error al eliminar el sticker</string>
+    <string name="packs_error_reorder">Error al guardar el orden: %1$s</string>
+    <string name="packs_tray_updated">Portada del pack actualizada</string>
+    <string name="packs_error_tray_update">Error al actualizar portada: %1$s</string>
+    <string name="packs_clean_deleted_count">Se eliminaron %1$d sticker(s) con errores.</string>
+    <string name="packs_sticker_added_to">Sticker añadido a %1$s</string>
+    <string name="packs_error_add_limit">El paquete no puede tener más de %1$d stickers</string>
+    <string name="packs_error_add_mixed">No puedes mezclar stickers animados y estáticos en el mismo pack</string>
+    <string name="packs_error_add_generic">Error al añadir el sticker</string>
+    <string name="packs_sync_not_linked">Este paquete no está vinculado a un conjunto de emotes de 7TV.</string>
+    <string name="packs_error_emoji_range">Cada sticker debe tener entre 1 y 3 emojis válidos.</string>
+    <string name="packs_error_sticker_not_found">Sticker no encontrado en el paquete: %1$s</string>
+    <string name="packs_error_repo_unavailable">Repositorio de 7TV no disponible.</string>
+    <string name="packs_sync_pack_full">El pack ya contiene el límite máximo de 30 stickers permitido por WhatsApp.</string>
+    <string name="packs_sync_check_error">Error al comprobar novedades: %1$s</string>
+    <string name="packs_sync_added_count">¡Se han añadido %1$d nuevos stickers al pack!</string>
+    <string name="packs_sync_add_error">Error al añadir stickers: %1$s</string>
+
+    <!-- Errores Comunes de Stickers -->
+    <string name="error_exceeds_pack_limit">El paquete supera el límite de %1$d stickers (actual: %2$d)</string>
+    <string name="error_native_encoding">Fallo en la codificación WebP: %1$s</string>
+    <string name="error_exceeds_size_limit">El sticker supera el tamaño máximo permitido para WhatsApp</string>
+    <string name="error_corrupted_source">Datos de imagen no válidos o dañados</string>
+    <string name="error_storage_io">Error de almacenamiento al guardar los stickers</string>
+    <string name="error_unsupported_format">Formato no compatible: %1$s</string>
+    <string name="error_resource_not_found">No se encontró el emote requerido</string>
+    <string name="error_rate_limited">Límite de peticiones de 7TV alcanzado</string>
+    <string name="error_rate_limited_generic">Límite de peticiones alcanzado</string>
+    <string name="error_insufficient_stickers">Se necesitan al menos %1$d stickers (actual: %2$d)</string>
+    <string name="error_pack_not_found">Paquete no encontrado: %1$s</string>
+
+    <plurals name="add_to_pack_success">
+        <item quantity="one">¡%1$d sticker añadido a \"%2$s\"!</item>
+        <item quantity="many">¡%1$d stickers añadidos a \"%2$s\"!</item>
+        <item quantity="other">¡%1$d stickers añadidos a \"%2$s\"!</item>
+    </plurals>
+
+    <!-- Compartir -->
+    <string name="share_preparing">Preparando sticker para compartir…</string>
+    <string name="share_prepare_error">Error al preparar sticker para compartir</string>
+    <string name="share_prepare_error_detail">Error al preparar sticker: %1$s</string>
+    <string name="share_no_app">No se encontró ninguna aplicación para compartir</string>
+    <string name="share_failed">Error al compartir: %1$s</string>
+    <string name="share_chooser_gif">Compartir GIF animado</string>
+    <string name="share_chooser_webp">Compartir imagen WebP</string>
+    <string name="share_chooser_mp4">Compartir Sound Sticker (MP4)</string>
+    <string name="share_chooser_default">Compartir</string>
+
+    <!-- Sticker Studio -->
+    <string name="studio_title">Sticker Studio</string>
+    <string name="studio_subtitle">Crea stickers propios con sonido para WhatsApp</string>
+    <string name="studio_limit_animated">Anim · máx 5s</string>
+    <string name="studio_limit_static">Estático · máx 10s</string>
+    <string name="studio_step_visual_title">Imagen, Vídeo o Emote</string>
+    <string name="studio_pick_gallery">Galería (Img / Vídeo)</string>
+    <string name="studio_pick_emote">Emote 7TV</string>
+    <string name="studio_selected_label">Seleccionado: %1$s</string>
+    <string name="studio_background_label">Fondo del MP4 (sin canal alfa en vídeo):</string>
+    <string name="studio_scale_mode_label">Encuadre en el lienzo:</string>
+    <string name="studio_loop_mode_label">Si el audio dura más que la animación:</string>
+    <string name="studio_step_audio_title">Pista de Audio</string>
+    <string name="studio_pick_audio">Subir Audio</string>
+    <string name="studio_record_voice">Grabar Voz</string>
+    <string name="studio_mic_permission_required">Se necesita permiso de micrófono para grabar audio.</string>
+    <string name="studio_step_export_title">Exportar Sound Sticker</string>
+    <string name="studio_export_saved_gallery">Guardado en Galería (Movies/7TVStickers)</string>
+    <string name="studio_export_ready_share">MP4 generado y listo para compartir</string>
+    <string name="studio_export_meta">Duración: %1$s · Tamaño: %2$s</string>
+    <string name="studio_export_guide_title">Cómo enviarlo en WhatsApp:</string>
+    <string name="studio_export_guide_steps">1. Abre cualquier chat en WhatsApp\n2. Ve a Stickers → Crear (+)\n3. Elige este vídeo en Galería (conserva el sonido)</string>
+    <string name="studio_open_whatsapp">Abrir WhatsApp</string>
+    <string name="studio_whatsapp_not_installed">WhatsApp no está instalado</string>
+    <string name="studio_create_cta">Crear Sticker con Audio (MP4)</string>
+    <string name="studio_preview_cd">Vista previa del sticker</string>
+    <string name="studio_preview_video_cd">Vista previa del vídeo</string>
+    <string name="studio_video_selected">Vídeo seleccionado</string>
+    <string name="studio_video_badge">VÍDEO · 5s</string>
+    <string name="studio_preview_empty">Elige una imagen, vídeo o emote para empezar</string>
+    <string name="studio_listen_cd">Escuchar</string>
+    <string name="studio_recording_title">Grabando voz…</string>
+    <string name="studio_recording_stop">Detener</string>
+    <string name="studio_voice_note_name">Nota de voz grabada</string>
+    <string name="studio_clear_audio_cd">Quitar audio</string>
+    <string name="studio_trim_summary">%1$s – %2$s (%3$s / máx %4$s)</string>
+    <string name="studio_pause">Pausar</string>
+    <string name="studio_play">Escuchar</string>
+
+    <!-- Enums de Studio y Selector de Emotes -->
+    <string name="studio_scale_contain">Contener</string>
+    <string name="studio_scale_crop">Recortar</string>
+    <string name="studio_loop_repeat">Repetir bucle</string>
+    <string name="studio_loop_hold_last">Congelar final</string>
+    <string name="studio_bg_wa_dark">WA Oscuro</string>
+    <string name="studio_bg_wa_light">WA Claro</string>
+    <string name="studio_bg_vaporwave">Vaporwave</string>
+    <string name="studio_bg_black">Negro</string>
+    <string name="studio_bg_white">Blanco</string>
+
+    <string name="studio_picker_title">Elegir Emote</string>
+    <string name="studio_picker_subtitle">7TV · BTTV · FFZ · Twitch</string>
+    <string name="studio_picker_hint">Buscar emotes (ej: PepeLaugh, catJAM)…</string>
+    <string name="studio_picker_empty">No se encontraron emotes para \'%1$s\'.</string>
+
+    <!-- ViewModel y Muxer de Studio -->
+    <string name="studio_error_audio_read">No se pudo leer este archivo de audio. Prueba con MP3, WAV, M4A, OGG o MP4.</string>
+    <string name="studio_error_load_visual">No se pudo cargar la imagen, vídeo o emote seleccionado.</string>
+    <string name="studio_error_corrupted">Los datos de audio o imagen están dañados.</string>
+    <string name="studio_error_export_generic">Error al generar el MP4 de Sound Sticker.</string>
+    <string name="studio_error_unexpected">Error inesperado: %1$s</string>
+    <string name="studio_progress_downloading">Descargando recurso visual…</string>
+    <string name="studio_progress_extracting_video">Extrayendo fotogramas del vídeo…</string>
+    <string name="studio_progress_extracting_image">Extrayendo fotogramas…</string>
+    <string name="studio_progress_encoding_video">Codificando vídeo 512×512…</string>
+    <string name="studio_progress_encoding_audio">Recortando y codificando audio…</string>
+    <string name="studio_progress_muxing">Ensamblando MP4 final…</string>
+    <string name="studio_progress_saving">Guardando en la galería…</string>
+    <string name="studio_progress_done">¡Listo!</string>
+    <string name="studio_muxer_empty_mp4">El MP4 generado está vacío</string>
+    <string name="studio_muxer_oom">Memoria insuficiente para procesar el sticker</string>
+    <string name="studio_muxer_no_audio_track">No se encontró ninguna pista de audio válida</string>
+    <string name="studio_video_oom_frames">Memoria insuficiente al extraer fotogramas del vídeo</string>
+    <string name="studio_video_oom_thumb">Memoria insuficiente al leer miniatura del vídeo</string>
+    <string name="studio_recorder_start_error">No se pudo iniciar la grabación: %1$s</string>
+    <string name="studio_recorder_mic_error">error de micrófono</string>
+    <string name="studio_recorder_too_short">Grabación demasiado corta</string>
+    <string name="studio_audio_imported_fallback">Audio importado</string>
+
+    <!-- Actualizador In-App -->
+    <string name="update_banner_available">Nueva versión %1$s disponible</string>
+    <string name="update_banner_tap_details">Toca para ver novedades y actualizar</string>
+    <string name="update_banner_whats_new">Ver novedades</string>
+    <string name="update_banner_dismiss_cd">Cerrar aviso</string>
+    <string name="update_banner_downloading">Descargando v%1$s… %2$d%%</string>
+    <string name="update_banner_ready">Actualización v%1$s lista</string>
+    <string name="update_banner_verified_ready">APK verificado listo para instalar</string>
+    <string name="update_banner_install">Instalar</string>
+    <string name="update_changelog_default">Mejoras de rendimiento, estabilidad y correcciones generales.</string>
+    <string name="update_downloading_apk">Descargando paquete APK…</string>
+    <string name="update_cancel_download">Cancelar descarga</string>
+    <string name="update_verified_sha256">Descarga completada y verificada con SHA-256.</string>
+    <string name="update_ready_no_sha">Descarga completada. Lista para instalar.</string>
+    <string name="update_install_cta">Instalar actualización</string>
+    <string name="update_permission_prompt">Activa \"Permitir de esta fuente\" en Ajustes de Android para instalar la actualización.</string>
+    <string name="update_open_settings_retry">Abrir Ajustes / Reintentar</string>
+    <string name="update_remind_later">Recordar más tarde</string>
+    <string name="update_now_cta">Actualizar ahora</string>
+    <string name="update_settings_title">Actualizaciones</string>
+    <string name="update_settings_installed_version">Versión instalada v%1$s</string>
+    <string name="update_settings_auto_check_title">Comprobación automática</string>
+    <string name="update_settings_auto_check_desc">Buscar nuevas releases en GitHub al abrir la app</string>
+    <string name="update_settings_wifi_only_title">Descargar solo con Wi-Fi</string>
+    <string name="update_settings_wifi_only_desc">Evitar descargas de APK usando datos móviles</string>
+    <string name="update_settings_up_to_date">Ya tienes la última versión disponible.</string>
+    <string name="update_settings_checking">Buscando…</string>
+    <string name="update_settings_check_now">Buscar actualizaciones ahora</string>
+    <string name="update_notif_channel_name">Actualizaciones de la app</string>
+    <string name="update_notif_channel_desc">Progreso de descarga de actualizaciones de 7TV Stickers</string>
+    <string name="update_notif_downloading_title">Descargando 7TV Stickers v%1$s</string>
+    <string name="update_notif_preparing">Preparando descarga…</string>
+    <string name="update_notif_downloading">Descargando actualización</string>
+    <string name="update_error_invalid_url">URL de descarga inválida.</string>
+    <string name="update_error_download_failed">Error durante la descarga de la actualización.</string>
+    <string name="update_error_enqueue">No se pudo encolar la descarga: %1$s</string>
+    <string name="update_error_check">No se pudo comprobar actualizaciones: %1$s</string>
+    <string name="update_error_github_rate_limit">Límite de peticiones de GitHub alcanzado. Inténtalo más tarde.</string>
+    <string name="update_error_no_releases">No se encontraron releases publicadas en GitHub.</string>
+    <string name="update_error_github_http">Error al consultar GitHub Releases (HTTP %1$d).</string>
+    <string name="update_error_github_empty">Respuesta vacía de GitHub Releases.</string>
+    <string name="update_error_http_download">Error al descargar APK (HTTP %1$d)</string>
+    <string name="update_error_empty_response">Respuesta de descarga vacía.</string>
+    <string name="update_error_sha256_mismatch">La verificación criptográfica SHA-256 falló. Descarga descartada.</string>
+    <string name="update_error_download_detail">Error durante la descarga: %1$s</string>
+    <string name="update_error_apk_missing">El archivo APK descargado no existe.</string>
+    <string name="update_error_installer_launch">No se pudo abrir el instalador de Android: %1$s</string>
+    <string name="update_error_unknown">error desconocido</string>
+
+    <!-- Dominio e Inspector -->
+    <string name="import_error_creating_pack">Error creando el pack \'%1$s\': %2$s</string>
+    <string name="studio_muxer_incomplete_tracks">Pistas temporales incompletas para ensamblar MP4</string>
+
+    <string name="inspector_pack_min_stickers">El paquete tiene %1$d stickers. WhatsApp requiere un mínimo de 3 stickers por paquete.</string>
+    <string name="inspector_pack_max_stickers">El paquete tiene %1$d stickers. WhatsApp permite un máximo de 30 stickers por paquete.</string>
+    <string name="inspector_pack_missing_tray">El paquete no tiene un icono de bandeja asignado.</string>
+    <string name="inspector_pack_empty_tray">El icono de bandeja (tray icon) está vacío (0 bytes).</string>
+    <string name="inspector_pack_tray_too_large">El icono de bandeja supera el límite de 50 KB de WhatsApp (%1$d KB &gt; 50 KB).</string>
+    <string name="inspector_pack_tray_missing_file">El icono de bandeja (tray icon) no existe: %1$s</string>
+    <string name="inspector_sticker_missing">El archivo del sticker no existe en el almacenamiento local.</string>
+    <string name="inspector_sticker_missing_path">Ruta: %1$s</string>
+    <string name="inspector_sticker_empty">El archivo del sticker está vacío (0 bytes).</string>
+    <string name="inspector_sticker_too_large_anim">El archivo supera el límite de WhatsApp para stickers animados (%1$d KB &gt; 500 KB).</string>
+    <string name="inspector_sticker_too_large_static">El archivo supera el límite de WhatsApp para stickers estáticos (%1$d KB &gt; 100 KB).</string>
+    <string name="inspector_sticker_no_emoji">No tiene ningún emoji asociado (WhatsApp requiere entre 1 y 3 emojis).</string>
+    <string name="inspector_sticker_too_many_emojis">Tiene demasiados emojis asociados (%1$d &gt; máximo 3).</string>
+    <string name="inspector_sticker_corrupt_webp">Formato de imagen corrupto o no compatible con WebP.</string>
+    <string name="inspector_sticker_bad_dims">Dimensiones no válidas: %1$dx%2$d px (WhatsApp requiere 512x512 px).</string>
+    <string name="inspector_sticker_static_in_anim">El paquete es animado pero este sticker es estático (1 fotograma). WhatsApp rechaza paquetes mixtos.</string>
+    <string name="inspector_sticker_short_frame">Tiene fotogramas con duración menor a 8 ms (%1$d ms). WhatsApp requiere al menos 8 ms por fotograma.</string>
+    <string name="inspector_sticker_too_long">La duración total supera el máximo de WhatsApp (%1$d ms &gt; 3.000 ms).</string>
+    <string name="inspector_sticker_anim_in_static">El paquete es estático pero este sticker es animado (%1$d fotogramas). WhatsApp rechaza paquetes mixtos.</string>
+</resources>

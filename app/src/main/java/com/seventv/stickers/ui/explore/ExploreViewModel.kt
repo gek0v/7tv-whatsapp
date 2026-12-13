@@ -7,8 +7,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
+import com.seventv.stickers.core.common.text.toUiText
 import com.seventv.stickers.core.network.model.EmoteProvider
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import com.seventv.stickers.core.network.model.toSevenTvEmote
@@ -537,7 +540,7 @@ class ExploreViewModel(
             _uiState.update {
                 it.copy(
                     packCreationState = PackCreationState.Error(
-                        "Se requieren al menos $MIN_DRAFT_STICKERS stickers para crear un paquete"
+                        UiText.StringResource(R.string.explore_min_draft_error, MIN_DRAFT_STICKERS)
                     )
                 )
             }
@@ -641,7 +644,12 @@ class ExploreViewModel(
                             isAddingToPack = false,
                             draftEmotes = remainingDrafts,
                             emotesToAddToPack = emptyList(),
-                            addToPackSuccessMessage = "¡${emotesToAdd.size} sticker${if (emotesToAdd.size > 1) "s" else ""} añadido${if (emotesToAdd.size > 1) "s" else ""} a \"$packName\"!",
+                            addToPackSuccessMessage = UiText.PluralResource(
+                                R.plurals.add_to_pack_success,
+                                emotesToAdd.size,
+                                emotesToAdd.size,
+                                packName
+                            ),
                             addToPackErrorMessage = null
                         )
                     }
@@ -671,27 +679,15 @@ class ExploreViewModel(
         }
     }
 
-    private fun StickerError.toSearchErrorMessage(): String = when (this) {
-        is StickerError.NetworkError -> message
-        StickerError.RateLimited -> "Límite de peticiones de 7TV alcanzado"
-        StickerError.ResourceNotFound -> "No se encontraron resultados"
-        else -> "Error al buscar emotes en 7TV"
+    private fun StickerError.toSearchErrorMessage(): UiText = when (this) {
+        is StickerError.NetworkError -> UiText.DynamicString(message)
+        StickerError.RateLimited -> UiText.StringResource(R.string.error_rate_limited)
+        StickerError.ResourceNotFound -> UiText.StringResource(R.string.explore_no_results_found)
+        else -> UiText.StringResource(R.string.explore_search_failed)
     }
 
-    private fun StickerError.toUserFriendlyMessage(): String = when (this) {
-        is StickerError.InsufficientStickers -> "Se necesitan al menos $min stickers (actual: $actual)"
-        is StickerError.ExceedsPackLimit -> "El paquete supera el límite de $max stickers (actual: $count)"
-        is StickerError.NetworkError -> message
-        is StickerError.StorageIoError -> cause.message ?: "Error de almacenamiento al guardar los stickers"
-        is StickerError.NativeEncodingFailed -> "Fallo en la codificación WebP: $details"
-        is StickerError.ExceedsSizeLimit -> "El sticker supera el tamaño máximo permitido para WhatsApp"
-        StickerError.CorruptedSourceData -> "Datos de imagen no válidos o dañados"
-        is StickerError.UnsupportedFormat -> if (mimeType.contains(" ")) mimeType else "Formato no compatible: $mimeType"
-        StickerError.ResourceNotFound -> "No se encontró el emote requerido"
-        StickerError.RateLimited -> "Límite de peticiones de 7TV alcanzado"
-        is StickerError.PackNotFound -> "Paquete no encontrado: $identifier"
-        is StickerError.ValidationError -> message
-    }
+    private fun StickerError.toUserFriendlyMessage(): UiText =
+        toUiText(rateLimitedResId = R.string.error_rate_limited)
 
     class Factory(
         private val sevenTvRepository: SevenTvRepository,
