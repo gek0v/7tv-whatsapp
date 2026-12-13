@@ -68,11 +68,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.seventv.stickers.R
 import com.seventv.stickers.SevenTvApplication
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.network.model.ChannelEmoteSetSummary
@@ -111,7 +113,7 @@ fun ChannelScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    var draftPackName by remember { mutableStateOf("7TV Canal Pack") }
+    var draftPackName by remember { mutableStateOf(context.getString(R.string.channel_default_pack_name)) }
     var showDraftSheet by remember { mutableStateOf(false) }
     var previewEmote by remember { mutableStateOf<SevenTvEmote?>(null) }
     var isSharingSticker by remember { mutableStateOf(false) }
@@ -126,7 +128,7 @@ fun ChannelScreen(
             isSharingSticker = true
             val preparingJob = coroutineScope.launch {
                 snackbarHostState.showSnackbar(
-                    message = "Preparando sticker para compartir...",
+                    message = context.getString(R.string.share_preparing),
                     duration = SnackbarDuration.Short
                 )
             }
@@ -137,19 +139,19 @@ fun ChannelScreen(
                         preparingJob.cancel()
                         snackbarHostState.currentSnackbarData?.dismiss()
                         if (!shareManager.launchShare(context, result.data)) {
-                            snackbarHostState.showSnackbar("No se encontr? ninguna aplicaci?n para compartir")
+                            snackbarHostState.showSnackbar(context.getString(R.string.share_no_app))
                         }
                     }
                     is StickerResult.Failure -> {
                         preparingJob.cancel()
                         snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar("Error al preparar sticker para compartir")
+                        snackbarHostState.showSnackbar(context.getString(R.string.share_prepare_error))
                     }
                 }
             } catch (e: Exception) {
                 preparingJob.cancel()
                 snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar("Error al compartir: ${e.message}")
+                snackbarHostState.showSnackbar(context.getString(R.string.share_failed, e.message ?: ""))
             } finally {
                 isSharingSticker = false
             }
@@ -159,17 +161,19 @@ fun ChannelScreen(
     LaunchedEffect(state.importState) {
         val import = state.importState
         if (import is ChannelImportState.Success) {
-            snackbarHostState.showSnackbar("¡${import.createdPacks.size} paquete(s) importados con éxito!")
+            snackbarHostState.showSnackbar(
+                context.getString(R.string.channel_import_success, import.createdPacks.size)
+            )
         } else if (import is ChannelImportState.Error) {
-            snackbarHostState.showSnackbar(import.message)
+            snackbarHostState.showSnackbar(import.message.asString(context))
         }
     }
 
     LaunchedEffect(state.addToPackSuccessMessage, state.addToPackErrorMessage) {
         state.addToPackSuccessMessage?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Ver packs",
+                message = msg.asString(context),
+                actionLabel = context.getString(R.string.common_view_packs),
                 duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -179,7 +183,7 @@ fun ChannelScreen(
         }
         state.addToPackErrorMessage?.let { err ->
             snackbarHostState.showSnackbar(
-                message = err,
+                message = err.asString(context),
                 duration = SnackbarDuration.Short
             )
             viewModel.onClearAddToPackMessages()
@@ -219,7 +223,7 @@ fun ChannelScreen(
                         onValueChange = viewModel::onQueryChanged,
                         placeholder = {
                             Text(
-                                text = "Buscar streamer o emote set (ej: ibai)...",
+                                text = stringResource(R.string.channel_search_hint),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = com.seventv.stickers.ui.theme.DarkOnSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -227,7 +231,7 @@ fun ChannelScreen(
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,
-                                contentDescription = "Buscar canal",
+                                contentDescription = stringResource(R.string.channel_cd_search),
                                 tint = com.seventv.stickers.ui.theme.ElectricCyan
                             )
                         },
@@ -236,7 +240,7 @@ fun ChannelScreen(
                                 IconButton(onClick = { viewModel.onQueryChanged("") }) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Limpiar búsqueda",
+                                        contentDescription = stringResource(R.string.search_cd_clear),
                                         tint = com.seventv.stickers.ui.theme.NeonFuchsia
                                     )
                                 }
@@ -280,7 +284,7 @@ fun ChannelScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Cargar Emotes de Canal",
+                        text = stringResource(R.string.channel_cd_search),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
@@ -309,7 +313,7 @@ fun ChannelScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Busca un streamer o emote set de 7TV\npara ver e importar sus emotes",
+                                    text = stringResource(R.string.channel_idle_prompt),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -329,7 +333,7 @@ fun ChannelScreen(
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Cargando canal '${load.query}'...",
+                                    text = stringResource(R.string.channel_loading_query, load.query),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -356,7 +360,7 @@ fun ChannelScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = load.message,
+                                    text = load.message.asString(),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.error,
                                     textAlign = TextAlign.Center
@@ -370,7 +374,7 @@ fun ChannelScreen(
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 ) {
-                                    Text("Reintentar")
+                                    Text(stringResource(R.string.common_retry))
                                 }
                             }
                         }
@@ -417,7 +421,9 @@ fun ChannelScreen(
                                         actions = listOf(
                                             EmotePeekAction(
                                                 id = "draft",
-                                                label = if (isInDraft) "En borrador" else "Borrador",
+                                                label = context.getString(
+                                                    if (isInDraft) R.string.peek_in_draft else R.string.common_draft
+                                                ),
                                                 icon = if (isInDraft) Icons.Default.Check else Icons.Default.Add,
                                                 accentColor = WhatsAppGlow,
                                                 isActive = isInDraft,
@@ -425,14 +431,14 @@ fun ChannelScreen(
                                             ),
                                             EmotePeekAction(
                                                 id = "inspect",
-                                                label = "Inspeccionar",
+                                                label = context.getString(R.string.common_inspect),
                                                 icon = Icons.Default.ZoomIn,
                                                 accentColor = ElectricCyan,
                                                 onClick = { previewEmote = emote }
                                             ),
                                             EmotePeekAction(
                                                 id = "share",
-                                                label = "Compartir",
+                                                label = context.getString(R.string.common_share),
                                                 icon = Icons.Default.Share,
                                                 accentColor = NeonFuchsia,
                                                 onClick = { shareEmote(emote) }
@@ -440,7 +446,7 @@ fun ChannelScreen(
                                             if (onCreateWithAudio != null) {
                                                 EmotePeekAction(
                                                     id = "audio",
-                                                    label = "Audio",
+                                                    label = context.getString(R.string.common_audio),
                                                     icon = Icons.Default.MusicNote,
                                                     accentColor = SunsetYellow,
                                                     onClick = { onCreateWithAudio(emote) }
@@ -521,13 +527,13 @@ fun ChannelScreen(
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Añadiendo stickers al paquete...",
+                                    text = stringResource(R.string.explore_adding_pack_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Convirtiendo y optimizando WebP para WhatsApp",
+                                    text = stringResource(R.string.explore_adding_pack_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -576,7 +582,7 @@ fun ChannelScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "✦ División Inteligente",
+                        text = stringResource(R.string.channel_split_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         color = com.seventv.stickers.ui.theme.ElectricCyan
@@ -586,7 +592,7 @@ fun ChannelScreen(
             text = {
                 Column {
                     Text(
-                        text = "Se crearán ${importState.splitPlans.size} paquete(s) de stickers divididos inteligentemente (3 a 30 por pack):",
+                        text = stringResource(R.string.channel_split_description, importState.splitPlans.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
                     )
@@ -623,7 +629,11 @@ fun ChannelScreen(
                                         )
                                     ) {
                                         Text(
-                                            text = "${plan.emotes.size} (${if (plan.isAnimated) "Animado" else "Estático"})",
+                                            text = stringResource(
+                                                R.string.channel_split_plan_count,
+                                                plan.emotes.size,
+                                                stringResource(if (plan.isAnimated) R.string.common_animated else R.string.common_static)
+                                            ),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                             color = if (plan.isAnimated) com.seventv.stickers.ui.theme.NeonFuchsia else com.seventv.stickers.ui.theme.ElectricCyan,
@@ -646,7 +656,7 @@ fun ChannelScreen(
                     )
                 ) {
                     Text(
-                        text = "Crear Paquetes",
+                        text = stringResource(R.string.channel_split_confirm_cta),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
                 }
@@ -654,7 +664,7 @@ fun ChannelScreen(
             dismissButton = {
                 TextButton(onClick = viewModel::onDismissImportConfirmation) {
                     Text(
-                        text = "Cancelar",
+                        text = stringResource(R.string.common_cancel),
                         color = com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
                     )
                 }
@@ -801,9 +811,13 @@ private fun ChannelContent(
                     ) {
                         Text(
                             text = if (availableSets.size > 1) {
-                                "${availableSets.size} paquetes 7TV • $totalEmotes emotes totales"
+                                stringResource(
+                                    R.string.channel_sets_and_emotes_summary,
+                                    availableSets.size,
+                                    totalEmotes
+                                )
                             } else {
-                                "$totalEmotes emotes disponibles"
+                                stringResource(R.string.channel_emotes_available, totalEmotes)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -819,7 +833,7 @@ private fun ChannelContent(
         if (availableSets.size > 1) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Paquetes del canal (${availableSets.size})",
+                text = stringResource(R.string.channel_available_sets_title, availableSets.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -843,7 +857,7 @@ private fun ChannelContent(
                             {
                                 Icon(
                                     imageVector = Icons.Default.Check,
-                                    contentDescription = "Activo en canal",
+                                    contentDescription = stringResource(R.string.channel_active_badge),
                                     modifier = Modifier.size(16.dp),
                                     tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
                                 )
@@ -884,8 +898,9 @@ private fun ChannelContent(
                         selected = isSelected,
                         onClick = { onProviderFilterSelected(filter) },
                         label = {
+                            val label = filter.displayNameRes?.let { stringResource(it) } ?: filter.displayName
                             Text(
-                                text = "${filter.displayName} ($count)",
+                                text = "$label ($count)",
                                 style = MaterialTheme.typography.labelMedium
                             )
                         },
@@ -904,9 +919,9 @@ private fun ChannelContent(
 
         // Primary Button "Importar Canal Completo" / "Importar Pack"
         val importButtonLabel = if (availableSets.size > 1) {
-            "Importar pack '$currentSetName' a WhatsApp ($totalEmotes)"
+            stringResource(R.string.channel_import_set, currentSetName, totalEmotes)
         } else {
-            "Importar Canal Completo a WhatsApp ($totalEmotes)"
+            stringResource(R.string.channel_import_full_channel, totalEmotes)
         }
 
         Button(
@@ -935,9 +950,9 @@ private fun ChannelContent(
 
         // Category Tabs using M3 PrimaryTabRow
         val tabs = listOf(
-            ChannelFilter.ALL to "Todos",
-            ChannelFilter.ANIMATED to "Animados",
-            ChannelFilter.STATIC to "Estáticos"
+            ChannelFilter.ALL to stringResource(R.string.filter_all),
+            ChannelFilter.ANIMATED to stringResource(R.string.filter_animated),
+            ChannelFilter.STATIC to stringResource(R.string.filter_static)
         )
         val selectedTabIndex = tabs.indexOfFirst { it.first == activeFilter }.coerceAtLeast(0)
 
@@ -977,7 +992,7 @@ private fun ChannelContent(
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Cargando paquete '$currentSetName'...",
+                        text = stringResource(R.string.channel_loading_set, currentSetName),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -993,15 +1008,18 @@ private fun ChannelContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (selectedEmoteIds.isEmpty()) "Mostrando ${filteredEmotes.size} emotes"
-                    else "${selectedEmoteIds.size} seleccionados",
+                    text = if (selectedEmoteIds.isEmpty()) {
+                        stringResource(R.string.channel_showing_filtered, filteredEmotes.size)
+                    } else {
+                        stringResource(R.string.packs_selected_count, selectedEmoteIds.size)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row {
                     TextButton(onClick = onSelectAll) {
                         Text(
-                            text = "Todos",
+                            text = stringResource(R.string.common_all),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -1009,14 +1027,14 @@ private fun ChannelContent(
                     if (selectedEmoteIds.isNotEmpty()) {
                         TextButton(onClick = onDeselectAll) {
                             Text(
-                                text = "Limpiar",
+                                text = stringResource(R.string.common_clear),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         TextButton(onClick = onImportSelected) {
                             Text(
-                                text = "Importar (${selectedEmoteIds.size})",
+                                text = stringResource(R.string.channel_import_selected, selectedEmoteIds.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.tertiary
                             )
@@ -1034,7 +1052,7 @@ private fun ChannelContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No hay emotes que coincidan con el filtro seleccionado",
+                        text = stringResource(R.string.explore_empty_filter),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

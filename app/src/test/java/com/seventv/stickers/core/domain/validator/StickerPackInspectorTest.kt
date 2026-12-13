@@ -163,7 +163,7 @@ class StickerPackInspectorTest {
 
         val report = StickerPackInspector.inspect(pack)
         assertFalse(report.isValid)
-        assertTrue(report.packIssues.any { it.contains("mínimo de 3", ignoreCase = true) })
+        assertTrue(report.packIssues.any { it.contains("at least 3", ignoreCase = true) })
     }
 
     @Test
@@ -185,7 +185,7 @@ class StickerPackInspectorTest {
         assertFalse(report.isValid)
         val issue = report.issues.find { it.stickerId == "missing_id" }
         assertTrue("Issue should be found for missing sticker", issue != null)
-        assertTrue(issue!!.reason.contains("no existe", ignoreCase = true))
+        assertTrue(issue!!.reason.contains("does not exist", ignoreCase = true))
     }
 
     @Test
@@ -237,7 +237,7 @@ class StickerPackInspectorTest {
         assertFalse(report.isValid)
         val issue = report.issues.find { it.stickerId == "static_id" }
         assertTrue(issue != null)
-        assertTrue(issue!!.reason.contains("estático", ignoreCase = true))
+        assertTrue(issue!!.reason.contains("static", ignoreCase = true))
     }
 
     @Test
@@ -262,7 +262,7 @@ class StickerPackInspectorTest {
         assertFalse(report.isValid)
         val issue = report.issues.find { it.stickerId == "anim_id" }
         assertTrue(issue != null)
-        assertTrue(issue!!.reason.contains("animado", ignoreCase = true))
+        assertTrue(issue!!.reason.contains("animated", ignoreCase = true))
     }
 
     @Test
@@ -342,7 +342,7 @@ class StickerPackInspectorTest {
         assertFalse(report.isValid)
         val issue = report.issues.find { it.stickerId == "long_id" }
         assertTrue(issue != null)
-        assertTrue(issue!!.reason.contains("3.000 ms", ignoreCase = true))
+        assertTrue(issue!!.reason.contains("3,000 ms", ignoreCase = true))
     }
 
     @Test
@@ -386,7 +386,7 @@ class StickerPackInspectorTest {
 
         val report = StickerPackInspector.inspect(pack)
         assertFalse(report.isValid)
-        assertTrue(report.packIssues.any { it.contains("no existe", ignoreCase = true) })
+        assertTrue(report.packIssues.any { it.contains("does not exist", ignoreCase = true) })
     }
 
     @Test

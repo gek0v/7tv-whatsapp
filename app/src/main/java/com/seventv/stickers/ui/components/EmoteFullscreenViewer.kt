@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import com.seventv.stickers.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -190,7 +192,7 @@ fun EmoteFullscreenViewer(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -283,14 +285,14 @@ fun EmoteFullscreenViewer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Fondo:",
+                            text = stringResource(R.string.common_background_label),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White.copy(alpha = 0.8f)
                         )
                         FilterChip(
                             selected = simMode == ChatSimulatorMode.WHATSAPP_DARK,
                             onClick = { simMode = ChatSimulatorMode.WHATSAPP_DARK },
-                            label = { Text("WA Oscuro") },
+                            label = { Text(stringResource(R.string.chat_mode_wa_dark)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -301,7 +303,7 @@ fun EmoteFullscreenViewer(
                         FilterChip(
                             selected = simMode == ChatSimulatorMode.WHATSAPP_LIGHT,
                             onClick = { simMode = ChatSimulatorMode.WHATSAPP_LIGHT },
-                            label = { Text("WA Claro") },
+                            label = { Text(stringResource(R.string.chat_mode_wa_light)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -312,7 +314,7 @@ fun EmoteFullscreenViewer(
                         FilterChip(
                             selected = simMode == ChatSimulatorMode.CHECKERBOARD,
                             onClick = { simMode = ChatSimulatorMode.CHECKERBOARD },
-                            label = { Text("Malla") },
+                            label = { Text(stringResource(R.string.chat_mode_checkerboard)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -373,7 +375,9 @@ fun EmoteFullscreenViewer(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isAnimated) "Preparando GIF..." else "Preparando imagen...",
+                                    text = stringResource(
+                                        if (isAnimated) R.string.fullscreen_preparing_gif else R.string.fullscreen_preparing_image
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -385,7 +389,9 @@ fun EmoteFullscreenViewer(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isAnimated) "Compartir GIF animado" else "Compartir imagen WebP",
+                                    text = stringResource(
+                                        if (isAnimated) R.string.fullscreen_share_gif else R.string.fullscreen_share_webp
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -412,7 +418,7 @@ fun EmoteFullscreenViewer(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Crear Sticker con Audio",
+                                text = stringResource(R.string.fullscreen_create_with_audio),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = com.seventv.stickers.ui.theme.SunsetYellow
@@ -447,7 +453,9 @@ fun EmoteFullscreenViewer(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (isInDraft) "En el borrador (Quitar)" else "Añadir al borrador",
+                                text = stringResource(
+                                    if (isInDraft) R.string.fullscreen_in_draft_remove else R.string.fullscreen_add_to_draft
+                                ),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )

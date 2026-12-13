@@ -9,19 +9,19 @@ class AppNavigationTest {
     @Test
     fun screenRoutesAndTitlesMatchDesignSpecification() {
         assertEquals("explore", Screen.Explore.route)
-        assertEquals("Explorar", Screen.Explore.title)
+        assertEquals("Explore", Screen.Explore.title)
 
         assertEquals("channel", Screen.Channel.route)
-        assertEquals("Canales", Screen.Channel.title)
+        assertEquals("Channels", Screen.Channel.title)
 
         assertEquals("studio", Screen.Studio.route)
-        assertEquals("Crear", Screen.Studio.title)
+        assertEquals("Studio", Screen.Studio.title)
 
         assertEquals("packs", Screen.Packs.route)
-        assertEquals("Mis Packs", Screen.Packs.title)
+        assertEquals("My Packs", Screen.Packs.title)
 
         assertEquals("pack_detail/{packId}", Screen.PackDetail.route)
-        assertEquals("Detalle", Screen.PackDetail.title)
+        assertEquals("Pack Detail", Screen.PackDetail.title)
         assertEquals("pack_detail/custom_123", Screen.PackDetail.createRoute("custom_123"))
     }
 

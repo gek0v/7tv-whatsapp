@@ -1,6 +1,7 @@
 package com.seventv.stickers.ui.studio
 
 import android.net.Uri
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.media.sound.AudioTrackInfo
 import com.seventv.stickers.core.media.sound.SoundStickerExportResult
 import com.seventv.stickers.core.media.sound.SoundStickerSpecs
@@ -54,13 +55,13 @@ sealed interface StudioExportState {
     data object Idle : StudioExportState
     data class Processing(
         val progress: Float,
-        val statusMessage: String
+        val statusMessage: UiText
     ) : StudioExportState
     data class Success(
         val result: SoundStickerExportResult
     ) : StudioExportState
     data class Error(
-        val message: String
+        val message: UiText
     ) : StudioExportState
 }
 
@@ -73,7 +74,7 @@ data class StudioUiState(
     val recordingState: VoiceRecordingState = VoiceRecordingState(),
     val isAudioPreviewPlaying: Boolean = false,
     val isLoadingAudio: Boolean = false,
-    val audioError: String? = null,
+    val audioError: UiText? = null,
     val exportState: StudioExportState = StudioExportState.Idle,
     val isEmotePickerOpen: Boolean = false,
     val emoteSearchQuery: String = "",

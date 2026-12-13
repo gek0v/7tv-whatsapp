@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.media.model.AnimationFrame
@@ -170,7 +171,9 @@ class AndroidVideoFrameExtractor internal constructor(
             }
         } catch (e: OutOfMemoryError) {
             recycleFrames(frames)
-            StickerResult.Failure(StickerError.NativeEncodingFailed("Memoria insuficiente al extraer fotogramas del vídeo"))
+            StickerResult.Failure(
+                StickerError.NativeEncodingFailed(context.getString(R.string.studio_video_oom_frames))
+            )
         } catch (e: Exception) {
             recycleFrames(frames)
             StickerResult.Failure(StickerError.CorruptedSourceData)
@@ -191,7 +194,9 @@ class AndroidVideoFrameExtractor internal constructor(
                 StickerResult.Success(normalizeBitmap(raw, safeMaxDim))
             }
         } catch (e: OutOfMemoryError) {
-            StickerResult.Failure(StickerError.NativeEncodingFailed("Memoria insuficiente al leer miniatura del vídeo"))
+            StickerResult.Failure(
+                StickerError.NativeEncodingFailed(context.getString(R.string.studio_video_oom_thumb))
+            )
         } catch (_: Exception) {
             StickerResult.Failure(StickerError.CorruptedSourceData)
         }

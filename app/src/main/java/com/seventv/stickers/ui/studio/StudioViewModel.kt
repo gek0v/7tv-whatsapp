@@ -1,13 +1,16 @@
 package com.seventv.stickers.ui.studio
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.media.sound.AudioInspector
 import com.seventv.stickers.core.media.sound.SoundStickerExporter
 import com.seventv.stickers.core.media.sound.SoundStickerSpecs
@@ -36,7 +39,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 class StudioViewModel(
-    private val context: Context,
+    context: Context,
     private val sevenTvRepository: SevenTvRepository,
     private val aggregatedRepository: AggregatedEmoteCatalogRepository? = null,
     private val emoteDownloader: EmoteDownloader? = null,
@@ -45,6 +48,9 @@ class StudioViewModel(
     private val soundStickerExporter: SoundStickerExporter,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
+
+    @SuppressLint("StaticFieldLeak")
+    private val appContext: Context = context.applicationContext
 
     private val _uiState = MutableStateFlow(StudioUiState())
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
@@ -241,7 +247,7 @@ class StudioViewModel(
                     _uiState.update {
                         it.copy(
                             isLoadingAudio = false,
-                            audioError = "No se pudo leer este archivo de audio. Prueba con MP3, WAV, M4A, OGG o MP4."
+                            audioError = UiText.StringResource(R.string.studio_error_audio_read)
                         )
                     }
                 }
@@ -383,7 +389,10 @@ class StudioViewModel(
             _uiState.update {
                 it.copy(
                     isAudioPreviewPlaying = false,
-                    exportState = StudioExportState.Processing(0.02f, "Descargando recurso visual...")
+                    exportState = StudioExportState.Processing(
+                        0.02f,
+                        UiText.StringResource(R.string.studio_progress_downloading)
+                    )
                 )
             }
 
@@ -398,7 +407,11 @@ class StudioViewModel(
                 }
                 if (videoUri == null && visualBytes.isEmpty()) {
                     _uiState.update {
-                        it.copy(exportState = StudioExportState.Error("No se pudo cargar la imagen o emote seleccionado."))
+                        it.copy(
+                            exportState = StudioExportState.Error(
+                                UiText.StringResource(R.string.studio_error_load_visual)
+                            )
+                        )
                     }
                     return@launch
                 }
@@ -414,7 +427,12 @@ class StudioViewModel(
                     videoUri = videoUri,
                     onProgress = { progress, msg ->
                         _uiState.update {
-                            it.copy(exportState = StudioExportState.Processing(progress, msg))
+                            it.copy(
+                                exportState = StudioExportState.Processing(
+                                    progress,
+                                    UiText.DynamicString(msg)
+                                )
+                            )
                         }
                     }
                 )
@@ -426,10 +444,10 @@ class StudioViewModel(
                         }
                     }
                     is StickerResult.Failure -> {
-                        val msg = when (val err = result.error) {
-                            is StickerError.NativeEncodingFailed -> err.details
-                            is StickerError.CorruptedSourceData -> "Los datos de audio o imagen están dañados."
-                            else -> "Error al generar el MP4 de Sound Sticker."
+                        val msg: UiText = when (val err = result.error) {
+                            is StickerError.NativeEncodingFailed -> UiText.DynamicString(err.details)
+                            is StickerError.CorruptedSourceData -> UiText.StringResource(R.string.studio_error_corrupted)
+                            else -> UiText.StringResource(R.string.studio_error_export_generic)
                         }
                         _uiState.update {
                             it.copy(exportState = StudioExportState.Error(msg))
@@ -440,7 +458,12 @@ class StudioViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(exportState = StudioExportState.Error("Error inesperado: ${e.message ?: "desconocido"}"))
+                    val detail = e.message ?: "unknown"
+                    it.copy(
+                        exportState = StudioExportState.Error(
+                            UiText.StringResource(R.string.studio_error_unexpected, detail)
+                        )
+                    )
                 }
             }
         }
@@ -476,11 +499,11 @@ class StudioViewModel(
                 (res as? StickerResult.Success)?.data?.bytes
             }
             is StudioVisualSelection.GalleryVisual -> {
-                context.contentResolver.openInputStream(visual.uri)?.use { it.readBytes() }
+                appContext.contentResolver.openInputStream(visual.uri)?.use { it.readBytes() }
             }
             is StudioVisualSelection.LocalFileVisual -> {
                 val candidate = File(visual.filePath)
-                val file = if (candidate.isAbsolute && candidate.exists()) candidate else File(context.filesDir, visual.filePath)
+                val file = if (candidate.isAbsolute && candidate.exists()) candidate else File(appContext.filesDir, visual.filePath)
                 if (file.exists()) file.readBytes() else null
             }
         }
@@ -488,7 +511,7 @@ class StudioViewModel(
 
     private fun resolveVisualMetadata(uri: Uri): ResolvedGalleryMetadata {
         val name = try {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (idx >= 0) cursor.getString(idx) else null
@@ -496,9 +519,9 @@ class StudioViewModel(
             }
         } catch (_: Exception) {
             null
-        } ?: (uri.lastPathSegment ?: "Archivo")
+        } ?: (uri.lastPathSegment ?: "File")
 
-        val mime = context.contentResolver.getType(uri) ?: ""
+        val mime = appContext.contentResolver.getType(uri) ?: ""
         val isVideo = isVideoSource(uri = uri, mime = mime, displayName = name)
         if (isVideo) {
             return ResolvedGalleryMetadata(
@@ -537,7 +560,7 @@ class StudioViewModel(
     private fun detectVideoContainerBytes(uri: Uri): Boolean {
         return try {
             val head = ByteArray(16)
-            val read = context.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: 0
+            val read = appContext.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: 0
             if (read < 8) return false
             // ISO BMFF / MP4 / MOV: ....ftyp
             val isIsoBmff = head[4] == 'f'.code.toByte() &&
@@ -558,7 +581,7 @@ class StudioViewModel(
     private fun detectAnimatedBytes(uri: Uri): Boolean {
         return try {
             val head = ByteArray(128)
-            val read = context.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: 0
+            val read = appContext.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: 0
             if (read < 12) return false
             // GIF87a / GIF89a
             if (head[0] == 'G'.code.toByte() && head[1] == 'I'.code.toByte() && head[2] == 'F'.code.toByte()) {

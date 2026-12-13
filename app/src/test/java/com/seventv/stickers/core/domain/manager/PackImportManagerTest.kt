@@ -72,7 +72,7 @@ class PackImportManagerTest {
         assertTrue("Expected Failed, got $state", state is PackImportProgress.Failed)
         val failed = state as PackImportProgress.Failed
         assertEquals("Streamer", failed.streamerName)
-        assertTrue(failed.errorMessage.contains("Error creando"))
+        assertTrue(failed.errorMessage.contains("Failed creating"))
     }
 
     @Test

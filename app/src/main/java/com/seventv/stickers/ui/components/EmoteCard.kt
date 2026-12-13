@@ -44,12 +44,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.network.model.EmoteProvider
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
@@ -244,7 +246,9 @@ fun EmoteCard(
                         ) { inDraft ->
                             Icon(
                                 imageVector = if (inDraft) Icons.Default.Check else Icons.Default.Add,
-                                contentDescription = if (inDraft) "Quitar del borrador" else "AÃ±adir al borrador",
+                                contentDescription = stringResource(
+                                    if (inDraft) R.string.emote_card_remove_draft else R.string.emote_card_add_draft
+                                ),
                                 tint = tintColor,
                                 modifier = Modifier.size(18.dp)
                             )

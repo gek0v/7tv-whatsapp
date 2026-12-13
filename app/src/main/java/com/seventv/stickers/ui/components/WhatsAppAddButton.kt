@@ -25,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.seventv.stickers.R
 import com.seventv.stickers.ui.theme.ElectricCyan
 import com.seventv.stickers.ui.theme.NeonFuchsia
 import com.seventv.stickers.ui.theme.SunsetYellow
@@ -40,9 +42,9 @@ data class WhatsAppAddButtonState(
 ) {
     val buttonText: String
         get() = when {
-            !isWhitelisted -> "Añadir a WhatsApp"
-            hasPendingChanges -> "Actualizar en WhatsApp"
-            else -> "Añadido a WhatsApp"
+            !isWhitelisted -> "Add to WhatsApp"
+            hasPendingChanges -> "Update in WhatsApp"
+            else -> "Added to WhatsApp"
         }
 
     val isClickable: Boolean
@@ -60,9 +62,15 @@ data class WhatsAppAddButtonState(
 
 object WhatsAppAddButtonDefaults {
     fun buttonText(isWhitelisted: Boolean, hasPendingChanges: Boolean = false): String = when {
-        !isWhitelisted -> "Añadir a WhatsApp"
-        hasPendingChanges -> "Actualizar en WhatsApp"
-        else -> "Añadido a WhatsApp"
+        !isWhitelisted -> "Add to WhatsApp"
+        hasPendingChanges -> "Update in WhatsApp"
+        else -> "Added to WhatsApp"
+    }
+
+    fun buttonTextRes(isWhitelisted: Boolean, hasPendingChanges: Boolean = false): Int = when {
+        !isWhitelisted -> R.string.wa_add_button_add
+        hasPendingChanges -> R.string.wa_add_button_update
+        else -> R.string.wa_add_button_added
     }
 
     fun evaluateState(
@@ -173,7 +181,12 @@ fun WhatsAppAddButton(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text(
-                        text = state.buttonText,
+                        text = stringResource(
+                            WhatsAppAddButtonDefaults.buttonTextRes(
+                                isWhitelisted = isWhitelisted,
+                                hasPendingChanges = hasPendingChanges
+                            )
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = contentColor

@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.SevenTvEmote
 
@@ -86,7 +88,7 @@ fun AddStickersModal(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Añadir a '${pack.name}'",
+                            text = stringResource(R.string.add_stickers_title, pack.name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -94,7 +96,11 @@ fun AddStickersModal(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${pack.stickers.size}/30 stickers • ${if (pack.isAnimated) "Animados" else "Estáticos"}",
+                            text = stringResource(
+                                R.string.add_stickers_subtitle,
+                                pack.stickers.size,
+                                stringResource(if (pack.isAnimated) R.string.filter_animated else R.string.filter_static)
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isPackFull) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
@@ -102,7 +108,7 @@ fun AddStickersModal(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -116,7 +122,7 @@ fun AddStickersModal(
                     onValueChange = { viewModel.onSearchQueryChanged(it) },
                     placeholder = {
                         Text(
-                            text = "Buscar emotes en 7TV (ej: kekw, pepe)...",
+                            text = stringResource(R.string.add_stickers_search_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -133,7 +139,7 @@ fun AddStickersModal(
                             IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Limpiar",
+                                    contentDescription = stringResource(R.string.common_clear),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -163,7 +169,7 @@ fun AddStickersModal(
                             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "Procesando y añadiendo sticker...",
+                                text = stringResource(R.string.add_stickers_processing),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -186,7 +192,7 @@ fun AddStickersModal(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Escribe el nombre de un emote de 7TV arriba para buscar y añadir stickers.",
+                            text = stringResource(R.string.add_stickers_empty_prompt),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -201,7 +207,7 @@ fun AddStickersModal(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No se encontraron emotes en 7TV para '${state.searchQuery}'.",
+                            text = stringResource(R.string.add_stickers_empty_results, state.searchQuery),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -282,7 +288,7 @@ private fun EmoteSearchResultCard(
             )
 
             Text(
-                text = if (emote.isAnimated) "Animado" else "Estático",
+                text = stringResource(if (emote.isAnimated) R.string.common_animated else R.string.common_static),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -309,15 +315,15 @@ private fun EmoteSearchResultCard(
                 if (alreadyInPack) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Añadido", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.add_stickers_added), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 } else if (!isCompatible) {
-                    Text("Incompatible", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.add_stickers_incompatible), style = MaterialTheme.typography.labelSmall)
                 } else if (isPackFull) {
-                    Text("Lleno", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.add_stickers_full), style = MaterialTheme.typography.labelSmall)
                 } else {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Añadir", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.add_stickers_add), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
         }

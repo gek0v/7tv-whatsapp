@@ -33,10 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.seventv.stickers.R
 import com.seventv.stickers.core.domain.manager.PackImportManager
 import com.seventv.stickers.core.domain.manager.PackImportProgress
 import com.seventv.stickers.ui.theme.DarkSurface
@@ -93,7 +95,12 @@ fun ImportProgressBanner(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Creando packs de ${state.streamerName} (${state.currentPack}/${state.totalPacks})",
+                                    text = stringResource(
+                                        R.string.channel_import_progress_title,
+                                        state.streamerName,
+                                        state.currentPack,
+                                        state.totalPacks
+                                    ),
                                     color = OnSurfaceText,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -104,7 +111,12 @@ fun ImportProgressBanner(
                                     (state.currentSticker * 100) / state.totalStickers
                                 } else 0
                                 Text(
-                                    text = "Procesando sticker ${state.currentSticker}/${state.totalStickers} ($percent%)",
+                                    text = stringResource(
+                                        R.string.channel_import_progress_subtitle,
+                                        state.currentSticker,
+                                        state.totalStickers,
+                                        percent
+                                    ),
                                     color = OnSurfaceSubtext,
                                     fontSize = 11.sp
                                 )
@@ -152,7 +164,11 @@ fun ImportProgressBanner(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "¡${state.packsCount} pack(s) de ${state.streamerName} listos en Mis Packs!",
+                                text = stringResource(
+                                    R.string.channel_import_done_banner,
+                                    state.packsCount,
+                                    state.streamerName
+                                ),
                                 color = OnSurfaceText,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -164,7 +180,7 @@ fun ImportProgressBanner(
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Cerrar",
+                                contentDescription = stringResource(R.string.common_close),
                                 tint = OnSurfaceSubtext,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -198,7 +214,7 @@ fun ImportProgressBanner(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = state.errorMessage,
+                                text = state.errorText.asString(),
                                 color = OnSurfaceText,
                                 fontSize = 12.sp,
                                 maxLines = 2,
@@ -211,7 +227,7 @@ fun ImportProgressBanner(
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Cerrar",
+                                contentDescription = stringResource(R.string.common_close),
                                 tint = OnSurfaceSubtext,
                                 modifier = Modifier.size(16.dp)
                             )

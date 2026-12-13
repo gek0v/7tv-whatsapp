@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import com.seventv.stickers.R
 import com.seventv.stickers.ui.theme.ElectricCyan
 import com.seventv.stickers.ui.theme.ErrorNeonRed
 import com.seventv.stickers.ui.theme.GlassBorder
@@ -177,7 +179,9 @@ fun StickerInspectorSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isAnimated) "Sticker animado de WhatsApp" else "Sticker estático de WhatsApp",
+                        text = stringResource(
+                            if (isAnimated) R.string.inspector_animated_subtitle else R.string.inspector_static_subtitle
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -187,7 +191,7 @@ fun StickerInspectorSheet(
                     if (onFullscreenClick != null) {
                         TextButton(onClick = onFullscreenClick) {
                             Text(
-                                text = "⛶ Expandir",
+                                text = stringResource(R.string.inspector_expand_cta),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = ElectricCyan,
                                 fontWeight = FontWeight.Bold
@@ -197,7 +201,7 @@ fun StickerInspectorSheet(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -213,14 +217,14 @@ fun StickerInspectorSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Fondo:",
+                    text = stringResource(R.string.common_background_label),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FilterChip(
                     selected = simMode == ChatSimulatorMode.WHATSAPP_DARK,
                     onClick = { simMode = ChatSimulatorMode.WHATSAPP_DARK },
-                    label = { Text("WA Oscuro", fontWeight = FontWeight.SemiBold) },
+                    label = { Text(stringResource(R.string.chat_mode_wa_dark), fontWeight = FontWeight.SemiBold) },
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = ElectricCyan.copy(alpha = 0.2f),
@@ -237,7 +241,7 @@ fun StickerInspectorSheet(
                 FilterChip(
                     selected = simMode == ChatSimulatorMode.WHATSAPP_LIGHT,
                     onClick = { simMode = ChatSimulatorMode.WHATSAPP_LIGHT },
-                    label = { Text("WA Claro", fontWeight = FontWeight.SemiBold) },
+                    label = { Text(stringResource(R.string.chat_mode_wa_light), fontWeight = FontWeight.SemiBold) },
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = ElectricCyan.copy(alpha = 0.2f),
@@ -254,7 +258,7 @@ fun StickerInspectorSheet(
                 FilterChip(
                     selected = simMode == ChatSimulatorMode.CHECKERBOARD,
                     onClick = { simMode = ChatSimulatorMode.CHECKERBOARD },
-                    label = { Text("Malla", fontWeight = FontWeight.SemiBold) },
+                    label = { Text(stringResource(R.string.chat_mode_checkerboard), fontWeight = FontWeight.SemiBold) },
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = ElectricCyan.copy(alpha = 0.2f),
@@ -341,7 +345,11 @@ fun StickerInspectorSheet(
 
             // Emoji Assignment Section
             Text(
-                text = "Emojis de WhatsApp (${sticker.emojis.size} / ${StickerInspectorSheetDefaults.MAX_EMOJIS})",
+                text = stringResource(
+                    R.string.inspector_emojis_title,
+                    sticker.emojis.size,
+                    StickerInspectorSheetDefaults.MAX_EMOJIS
+                ),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
@@ -377,7 +385,7 @@ fun StickerInspectorSheet(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Quitar $emoji",
+                                    contentDescription = stringResource(R.string.inspector_remove_emoji_cd, emoji),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp)
                                 )
@@ -401,7 +409,7 @@ fun StickerInspectorSheet(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Añadir emoji",
+                            text = stringResource(R.string.inspector_add_emoji_cd),
                             style = MaterialTheme.typography.labelMedium,
                             color = ElectricCyan,
                             fontWeight = FontWeight.SemiBold
@@ -418,7 +426,7 @@ fun StickerInspectorSheet(
             ) {
                 Column(modifier = Modifier.padding(top = 10.dp)) {
                     Text(
-                        text = "Sugerencias rápidas:",
+                        text = stringResource(R.string.inspector_quick_suggestions),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -457,7 +465,7 @@ fun StickerInspectorSheet(
 
             // Technical Metrics Row
             Text(
-                text = "Especificaciones Técnicas",
+                text = stringResource(R.string.inspector_specs_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
@@ -480,7 +488,7 @@ fun StickerInspectorSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Tamaño",
+                            text = stringResource(R.string.inspector_metric_size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -512,20 +520,28 @@ fun StickerInspectorSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Duración",
+                            text = stringResource(R.string.inspector_metric_duration),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (isAnimated) StickerInspectorSheetDefaults.formatDuration(3.0f) else "Estático",
+                            text = if (isAnimated) {
+                                StickerInspectorSheetDefaults.formatDuration(3.0f)
+                            } else {
+                                stringResource(R.string.inspector_metric_duration_static)
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = SunsetYellow,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = if (isAnimated) "≤ 3.0s" else "1 frame",
+                            text = if (isAnimated) {
+                                "≤ 3.0s"
+                            } else {
+                                stringResource(R.string.inspector_metric_duration_frame)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -550,14 +566,22 @@ fun StickerInspectorSheet(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (isAnimated) StickerInspectorSheetDefaults.formatFps(30) else "N/A",
+                            text = if (isAnimated) {
+                                StickerInspectorSheetDefaults.formatFps(30)
+                            } else {
+                                stringResource(R.string.inspector_metric_fps_na)
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = WhatsAppGlow,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = if (isAnimated) "≤ 30 FPS" else "Estático",
+                            text = if (isAnimated) {
+                                "≤ 30 FPS"
+                            } else {
+                                stringResource(R.string.inspector_metric_duration_static)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -588,7 +612,9 @@ fun StickerInspectorSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isAnimated) "Compartir GIF animado" else "Compartir imagen WebP",
+                        text = stringResource(
+                            if (isAnimated) R.string.fullscreen_share_gif else R.string.fullscreen_share_webp
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         color = ElectricCyan,
                         fontWeight = FontWeight.Bold
@@ -618,7 +644,7 @@ fun StickerInspectorSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Añadir Audio (Sound Sticker)",
+                        text = stringResource(R.string.inspector_add_audio_cta),
                         style = MaterialTheme.typography.labelLarge,
                         color = SunsetYellow,
                         fontWeight = FontWeight.Bold
@@ -656,7 +682,9 @@ fun StickerInspectorSheet(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (isTrayIcon) "Portada actual" else "Fijar como portada",
+                        text = stringResource(
+                            if (isTrayIcon) R.string.inspector_tray_current else R.string.inspector_tray_set
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = SunsetYellow,
                         fontWeight = FontWeight.Bold,
@@ -686,7 +714,7 @@ fun StickerInspectorSheet(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Eliminar",
+                        text = stringResource(R.string.common_delete),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )

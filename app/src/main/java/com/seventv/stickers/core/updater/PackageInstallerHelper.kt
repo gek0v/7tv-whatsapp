@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.seventv.stickers.R
 import java.io.File
 
 sealed interface InstallLaunchResult {
@@ -65,7 +66,7 @@ object PackageInstallerHelper {
         }
     ): InstallLaunchResult {
         if (!apkFile.exists() || !apkFile.isFile) {
-            return InstallLaunchResult.Error("El archivo APK descargado no existe.")
+            return InstallLaunchResult.Error(context.getString(R.string.update_error_apk_missing))
         }
 
         if (!canInstallChecker(context)) {
@@ -79,7 +80,12 @@ object PackageInstallerHelper {
             context.startActivity(installIntent)
             InstallLaunchResult.LaunchedInstaller
         } catch (e: Exception) {
-            InstallLaunchResult.Error("No se pudo abrir el instalador de Android: ${e.message ?: "error desconocido"}")
+            InstallLaunchResult.Error(
+                context.getString(
+                    R.string.update_error_installer_launch,
+                    e.message ?: context.getString(R.string.update_error_unknown)
+                )
+            )
         }
     }
 }

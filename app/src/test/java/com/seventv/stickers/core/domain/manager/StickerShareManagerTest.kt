@@ -84,7 +84,7 @@ class StickerShareManagerTest {
         val chooserIntent = shareManager.createChooserIntent(testUri)
 
         assertEquals(Intent.ACTION_CHOOSER, chooserIntent.action)
-        assertEquals("Compartir imagen WebP", chooserIntent.getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals("Share WebP image", chooserIntent.getStringExtra(Intent.EXTRA_TITLE))
         assertNotNull(chooserIntent.clipData)
         assertEquals(testUri, chooserIntent.clipData?.getItemAt(0)?.uri)
         assertTrue((chooserIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)

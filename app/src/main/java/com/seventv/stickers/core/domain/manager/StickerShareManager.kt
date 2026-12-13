@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.domain.model.PackSticker
@@ -230,13 +231,14 @@ class StickerShareManager(
     fun createChooserIntent(
         uri: Uri,
         mimeType: String = MIME_TYPE_WEBP,
-        title: String = "Compartir imagen WebP",
+        title: String? = null,
         targetPackage: String? = null
     ): Intent {
         val baseIntent = createShareIntent(uri, mimeType, targetPackage).apply {
             setPackage(null)
         }
-        return Intent.createChooser(baseIntent, title).apply {
+        val resolvedTitle = title ?: context.getString(R.string.share_chooser_webp)
+        return Intent.createChooser(baseIntent, resolvedTitle).apply {
             clipData = android.content.ClipData.newRawUri("", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -251,7 +253,9 @@ class StickerShareManager(
         shareMedia: ShareMedia,
         chooserTitle: String? = null
     ): Boolean {
-        val title = chooserTitle ?: if (shareMedia.isAnimated) "Compartir GIF animado" else "Compartir imagen WebP"
+        val title = chooserTitle ?: context.getString(
+            if (shareMedia.isAnimated) R.string.share_chooser_gif else R.string.share_chooser_webp
+        )
         return try {
             val chooser = createChooserIntent(shareMedia.uri, shareMedia.mimeType, title)
             context.startActivity(chooser)
@@ -268,10 +272,11 @@ class StickerShareManager(
         context: Context,
         uri: Uri,
         mimeType: String = MIME_TYPE_WEBP,
-        chooserTitle: String = "Compartir"
+        chooserTitle: String? = null
     ): Boolean {
+        val resolvedTitle = chooserTitle ?: context.getString(R.string.share_chooser_default)
         return try {
-            val chooser = createChooserIntent(uri, mimeType, chooserTitle)
+            val chooser = createChooserIntent(uri, mimeType, resolvedTitle)
             context.startActivity(chooser)
             true
         } catch (e: Exception) {

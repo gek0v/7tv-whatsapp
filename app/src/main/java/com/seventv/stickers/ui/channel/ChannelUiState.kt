@@ -1,5 +1,8 @@
 package com.seventv.stickers.ui.channel
 
+import androidx.annotation.StringRes
+import com.seventv.stickers.R
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.engine.SplitPlan
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.ChannelEmoteSetSummary
@@ -14,8 +17,12 @@ enum class ChannelFilter {
     STATIC
 }
 
-enum class ChannelProviderFilter(val displayName: String, val provider: EmoteProvider?) {
-    ALL("Todos", null),
+enum class ChannelProviderFilter(
+    val displayName: String,
+    val provider: EmoteProvider?,
+    @StringRes val displayNameRes: Int? = null
+) {
+    ALL("All", null, R.string.common_all),
     SEVENTV("7TV", EmoteProvider.SEVENTV),
     BETTERTTV("BetterTTV", EmoteProvider.BETTERTTV),
     FRANKERFACEZ("FrankerFaceZ", EmoteProvider.FRANKERFACEZ),
@@ -61,7 +68,7 @@ sealed interface ChannelLoadState {
             }
         }
     }
-    data class Error(val message: String) : ChannelLoadState
+    data class Error(val message: UiText) : ChannelLoadState
 }
 
 sealed interface ChannelImportState {
@@ -79,7 +86,7 @@ sealed interface ChannelImportState {
     data class Success(
         val createdPacks: List<StickerPack>
     ) : ChannelImportState
-    data class Error(val message: String) : ChannelImportState
+    data class Error(val message: UiText) : ChannelImportState
 }
 
 data class ChannelUiState(
@@ -94,8 +101,8 @@ data class ChannelUiState(
     val isAddToExistingPackDialogOpen: Boolean = false,
     val emotesToAddToPack: List<SevenTvEmote> = emptyList(),
     val isAddingToPack: Boolean = false,
-    val addToPackSuccessMessage: String? = null,
-    val addToPackErrorMessage: String? = null
+    val addToPackSuccessMessage: UiText? = null,
+    val addToPackErrorMessage: UiText? = null
 ) {
     val draftEmoteIds: Set<String> by lazy(LazyThreadSafetyMode.NONE) {
         if (draftEmotes.isEmpty()) emptySet()

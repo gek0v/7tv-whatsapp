@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import java.io.File
 import org.robolectric.RuntimeEnvironment
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.PackSticker
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.network.model.SevenTvEmote
@@ -145,7 +147,7 @@ class PacksViewModelTest {
 
         val state = viewModel.uiState.value
         assertNull(state.exportEvent)
-        assertEquals("WhatsApp requiere al menos 3 stickers por paquete.", state.userFeedbackMessage)
+        assertEquals(UiText.StringResource(R.string.packs_error_min_3), state.userFeedbackMessage)
     }
 
     @Test
@@ -352,7 +354,7 @@ class PacksViewModelTest {
 
         assertFalse(viewModel.uiState.value.isDeleteStickerConfirmDialogOpen)
         assertNull(viewModel.uiState.value.stickerToDelete)
-        assertEquals("Sticker eliminado", viewModel.uiState.value.userFeedbackMessage)
+        assertEquals(UiText.StringResource(R.string.packs_sticker_deleted), viewModel.uiState.value.userFeedbackMessage)
     }
 
     @Test
@@ -366,7 +368,7 @@ class PacksViewModelTest {
 
         viewModel.onOpenMergeDialog()
         assertFalse(viewModel.uiState.value.isMergeDialogOpen)
-        assertEquals("Selecciona al menos 2 paquetes para combinarlos.", viewModel.uiState.value.userFeedbackMessage)
+        assertEquals(UiText.StringResource(R.string.packs_error_merge_min), viewModel.uiState.value.userFeedbackMessage)
     }
 
     @Test
@@ -382,7 +384,7 @@ class PacksViewModelTest {
 
         viewModel.onOpenMergeDialog()
         assertFalse(viewModel.uiState.value.isMergeDialogOpen)
-        assertEquals("No se pueden combinar paquetes animados y estáticos juntos.", viewModel.uiState.value.userFeedbackMessage)
+        assertEquals(UiText.StringResource(R.string.packs_error_merge_mixed), viewModel.uiState.value.userFeedbackMessage)
     }
 
     @Test
@@ -407,7 +409,10 @@ class PacksViewModelTest {
         assertFalse(viewModel.uiState.value.isMergeDialogOpen)
         assertFalse(viewModel.uiState.value.isSelectionMode)
         assertTrue(viewModel.uiState.value.selectedPackIds.isEmpty())
-        assertTrue(viewModel.uiState.value.userFeedbackMessage?.contains("Paquetes combinados con éxito") == true)
+        assertEquals(
+            R.string.packs_merge_success,
+            (viewModel.uiState.value.userFeedbackMessage as? UiText.StringResource)?.resId
+        )
     }
 
     @Test
@@ -425,7 +430,10 @@ class PacksViewModelTest {
 
         assertFalse(viewModel.uiState.value.isDuplicateDialogOpen)
         assertNull(viewModel.uiState.value.packToDuplicate)
-        assertTrue(viewModel.uiState.value.userFeedbackMessage?.contains("Original (Copia)") == true)
+        assertEquals(
+            UiText.StringResource(R.string.packs_duplicate_success, "Original (Copia)"),
+            viewModel.uiState.value.userFeedbackMessage
+        )
     }
 
     @Test
@@ -453,7 +461,7 @@ class PacksViewModelTest {
         advanceUntilIdle()
 
         assertEquals("pack_1" to "s_3", fakeStickerPackRepository.lastTrayIconSet)
-        assertEquals("Portada del pack actualizada", viewModel.uiState.value.userFeedbackMessage)
+        assertEquals(UiText.StringResource(R.string.packs_tray_updated), viewModel.uiState.value.userFeedbackMessage)
         val updatedStickers = viewModel.uiState.value.selectedPackDetail?.stickers.orEmpty()
         assertEquals(listOf("s_3", "s_1", "s_2"), updatedStickers.map { it.id })
         assertEquals(listOf(0, 1, 2), updatedStickers.map { it.sortOrder })
@@ -517,7 +525,10 @@ class PacksViewModelTest {
 
         assertFalse(viewModel.uiState.value.isDraggingSticker)
         assertEquals(listOf("s_1", "s_2", "s_3"), viewModel.uiState.value.selectedPackDetail?.stickers?.map { it.id })
-        assertTrue(viewModel.uiState.value.userFeedbackMessage?.contains("Error al guardar el orden") == true)
+        assertEquals(
+            R.string.packs_error_reorder,
+            (viewModel.uiState.value.userFeedbackMessage as? UiText.StringResource)?.resId
+        )
     }
 
     @Test
@@ -655,7 +666,7 @@ class PacksViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state.syncState is PackSyncState.Error)
-        assertEquals("Este paquete no está vinculado a un conjunto de emotes de 7TV.", (state.syncState as PackSyncState.Error).message)
+        assertEquals(UiText.StringResource(R.string.packs_sync_not_linked), (state.syncState as PackSyncState.Error).message)
     }
 
     @Test
@@ -711,7 +722,7 @@ class PacksViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state.syncState is PackSyncState.Idle)
         assertFalse(state.isApplyingSync)
-        assertEquals("¡Se han añadido 1 nuevos stickers al pack!", state.userFeedbackMessage)
+        assertEquals(UiText.StringResource(R.string.packs_sync_added_count, 1), state.userFeedbackMessage)
     }
 
     @Test

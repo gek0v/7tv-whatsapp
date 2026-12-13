@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.seventv.stickers.R
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.data.repository.StickerPackRepository
 import com.seventv.stickers.ui.components.ChatSimulatorMode
@@ -33,7 +35,14 @@ class PacksViewModel(
         viewModelScope.launch {
             stickerPackRepository.observeAllPacks()
                 .catch { e ->
-                    _uiState.update { it.copy(loadState = PacksLoadState.Error(e.message ?: "Error cargando paquetes")) }
+                    _uiState.update {
+                        it.copy(
+                            loadState = PacksLoadState.Error(
+                                e.message?.let { msg -> UiText.DynamicString(msg) }
+                                    ?: UiText.StringResource(R.string.packs_error_loading)
+                            )
+                        )
+                    }
                 }
                 .collect { packs ->
                     _uiState.update { current ->
@@ -172,7 +181,7 @@ class PacksViewModel(
                 it.copy(
                     isDeletingInvalidStickers = false,
                     isDiagnosticDialogOpen = false,
-                    userFeedbackMessage = "Se eliminaron $deletedCount sticker(s) con errores."
+                    userFeedbackMessage = UiText.StringResource(R.string.packs_clean_deleted_count, deletedCount)
                 )
             }
             onSelectPackDetail(packIdentifier)
@@ -188,11 +197,11 @@ class PacksViewModel(
         }
 
         if (pack.stickers.size < 3) {
-            _uiState.update { it.copy(userFeedbackMessage = "WhatsApp requiere al menos 3 stickers por paquete.") }
+            _uiState.update { it.copy(userFeedbackMessage = UiText.StringResource(R.string.packs_error_min_3)) }
             return
         }
         if (pack.stickers.size > 30) {
-            _uiState.update { it.copy(userFeedbackMessage = "WhatsApp permite un máximo de 30 stickers por paquete.") }
+            _uiState.update { it.copy(userFeedbackMessage = UiText.StringResource(R.string.packs_error_max_30)) }
             return
         }
 
@@ -322,7 +331,13 @@ class PacksViewModel(
         val invalidPack = selectedPacks.find { it.stickers.size !in 3..30 }
         if (invalidPack != null) {
             _uiState.update {
-                it.copy(userFeedbackMessage = "El paquete '${invalidPack.name}' tiene ${invalidPack.stickers.size} stickers. WhatsApp requiere entre 3 y 30 stickers por paquete.")
+                it.copy(
+                    userFeedbackMessage = UiText.StringResource(
+                        R.string.packs_error_invalid_count,
+                        invalidPack.name,
+                        invalidPack.stickers.size
+                    )
+                )
             }
             return
         }
@@ -372,14 +387,14 @@ class PacksViewModel(
         val packs = (_uiState.value.loadState as? PacksLoadState.Success)?.packs ?: return
         val selectedPacks = packs.filter { it.identifier in _uiState.value.selectedPackIds }
         if (selectedPacks.size < 2) {
-            _uiState.update { it.copy(userFeedbackMessage = "Selecciona al menos 2 paquetes para combinarlos.") }
+            _uiState.update { it.copy(userFeedbackMessage = UiText.StringResource(R.string.packs_error_merge_min)) }
             return
         }
 
         val isAnimated = selectedPacks.first().isAnimated
         if (selectedPacks.any { it.isAnimated != isAnimated }) {
             _uiState.update {
-                it.copy(userFeedbackMessage = "No se pueden combinar paquetes animados y estáticos juntos.")
+                it.copy(userFeedbackMessage = UiText.StringResource(R.string.packs_error_merge_mixed))
             }
             return
         }
@@ -408,17 +423,20 @@ class PacksViewModel(
                             isMergingPacks = false,
                             isSelectionMode = false,
                             selectedPackIds = emptySet(),
-                            userFeedbackMessage = "Paquetes combinados con éxito (${result.data.size} pack(s) creados)"
+                            userFeedbackMessage = UiText.StringResource(
+                                R.string.packs_merge_success,
+                                result.data.size
+                            )
                         )
                     }
                 }
                 is com.seventv.stickers.core.common.result.StickerResult.Failure -> {
-                    val msg = when (val error = result.error) {
+                    val msg = when (result.error) {
                         is com.seventv.stickers.core.common.result.StickerError.UnsupportedFormat ->
-                            "No se pueden combinar paquetes animados y estáticos juntos."
+                            UiText.StringResource(R.string.packs_error_merge_mixed)
                         is com.seventv.stickers.core.common.result.StickerError.InsufficientStickers ->
-                            "Se necesitan al menos 3 stickers en total para crear un paquete de WhatsApp."
-                        else -> "Error al combinar los paquetes"
+                            UiText.StringResource(R.string.packs_error_merge_total_min)
+                        else -> UiText.StringResource(R.string.packs_error_merge_failed)
                     }
                     _uiState.update {
                         it.copy(
@@ -476,7 +494,7 @@ class PacksViewModel(
             it.copy(
                 isDuplicateDialogOpen = false,
                 packToDuplicate = null,
-                userFeedbackMessage = "Pack duplicado como '$trimmed'"
+                userFeedbackMessage = UiText.StringResource(R.string.packs_duplicate_success, trimmed)
             )
         }
     }
@@ -499,7 +517,7 @@ class PacksViewModel(
                     it.copy(
                         isDeleteStickerConfirmDialogOpen = false,
                         stickerToDelete = null,
-                        userFeedbackMessage = "Sticker eliminado"
+                        userFeedbackMessage = UiText.StringResource(R.string.packs_sticker_deleted)
                     )
                 }
                 onSelectPackDetail(packIdentifier)
@@ -508,7 +526,7 @@ class PacksViewModel(
                     it.copy(
                         isDeleteStickerConfirmDialogOpen = false,
                         stickerToDelete = null,
-                        userFeedbackMessage = "Error al eliminar el sticker"
+                        userFeedbackMessage = UiText.StringResource(R.string.packs_error_delete_sticker)
                     )
                 }
             }
@@ -592,12 +610,20 @@ class PacksViewModel(
                         _uiState.update {
                             it.copy(
                                 selectedPackDetail = refreshed.data,
-                                userFeedbackMessage = "Error al guardar el orden: ${result.error}"
+                                userFeedbackMessage = UiText.StringResource(
+                                    R.string.packs_error_reorder,
+                                    result.error.toString()
+                                )
                             )
                         }
                     } else {
                         _uiState.update {
-                            it.copy(userFeedbackMessage = "Error al guardar el orden: ${result.error}")
+                            it.copy(
+                                userFeedbackMessage = UiText.StringResource(
+                                    R.string.packs_error_reorder,
+                                    result.error.toString()
+                                )
+                            )
                         }
                     }
                 }
@@ -655,19 +681,24 @@ class PacksViewModel(
                                 selectedPackDetail = refreshed.data,
                                 packDiagnosticReport = report,
                                 stickerIssues = report.issues.associateBy { issue -> issue.stickerId },
-                                userFeedbackMessage = "Portada del pack actualizada"
+                                userFeedbackMessage = UiText.StringResource(R.string.packs_tray_updated)
                             )
                         }
                     } else {
                         _uiState.update {
-                            it.copy(userFeedbackMessage = "Portada del pack actualizada")
+                            it.copy(userFeedbackMessage = UiText.StringResource(R.string.packs_tray_updated))
                         }
                     }
                 }
                 is com.seventv.stickers.core.common.result.StickerResult.Failure -> {
                     onSelectPackDetail(packIdentifier)
                     _uiState.update {
-                        it.copy(userFeedbackMessage = "Error al actualizar portada: ${result.error}")
+                        it.copy(
+                            userFeedbackMessage = UiText.StringResource(
+                                R.string.packs_error_tray_update,
+                                result.error.toString()
+                            )
+                        )
                     }
                 }
             }
@@ -725,7 +756,10 @@ class PacksViewModel(
                         it.copy(
                             isAddingStickers = false,
                             isAddStickersDialogOpen = false,
-                            userFeedbackMessage = "Sticker añadido a ${it.selectedPackDetail?.name ?: "pack"}"
+                            userFeedbackMessage = UiText.StringResource(
+                                R.string.packs_sticker_added_to,
+                                it.selectedPackDetail?.name ?: "Pack"
+                            )
                         )
                     }
                     onSelectPackDetail(packIdentifier)
@@ -733,10 +767,10 @@ class PacksViewModel(
                 is com.seventv.stickers.core.common.result.StickerResult.Failure -> {
                     val msg = when (val error = result.error) {
                         is com.seventv.stickers.core.common.result.StickerError.ExceedsPackLimit ->
-                            "El paquete no puede tener más de ${error.max} stickers"
+                            UiText.StringResource(R.string.packs_error_add_limit, error.max)
                         is com.seventv.stickers.core.common.result.StickerError.UnsupportedFormat ->
-                            "No puedes mezclar stickers animados y estáticos en el mismo pack"
-                        else -> "Error al añadir el sticker"
+                            UiText.StringResource(R.string.packs_error_add_mixed)
+                        else -> UiText.StringResource(R.string.packs_error_add_generic)
                     }
                     _uiState.update {
                         it.copy(
@@ -760,13 +794,15 @@ class PacksViewModel(
     fun onCheckPackUpdates(pack: StickerPack) {
         val originSetId = pack.originSetId
         if (originSetId.isNullOrBlank()) {
-            _uiState.update { it.copy(syncState = PackSyncState.Error("Este paquete no está vinculado a un conjunto de emotes de 7TV.")) }
+            _uiState.update {
+                it.copy(syncState = PackSyncState.Error(UiText.StringResource(R.string.packs_sync_not_linked)))
+            }
             return
         }
         val availableSlots = 30 - pack.stickers.size
         if (availableSlots <= 0) {
             _uiState.update {
-                it.copy(syncState = PackSyncState.Error("El pack ya contiene el límite máximo de 30 stickers permitido por WhatsApp."))
+                it.copy(syncState = PackSyncState.Error(UiText.StringResource(R.string.packs_sync_pack_full)))
             }
             return
         }
@@ -796,7 +832,11 @@ class PacksViewModel(
                 }
                 is com.seventv.stickers.core.common.result.StickerResult.Failure -> {
                     _uiState.update {
-                        it.copy(syncState = PackSyncState.Error("Error al comprobar novedades: ${result.error}"))
+                        it.copy(
+                            syncState = PackSyncState.Error(
+                                UiText.StringResource(R.string.packs_sync_check_error, result.error.toString())
+                            )
+                        )
                     }
                 }
             }
@@ -834,7 +874,10 @@ class PacksViewModel(
                             syncState = PackSyncState.Idle,
                             selectedSyncEmoteIds = emptySet(),
                             isApplyingSync = false,
-                            userFeedbackMessage = "¡Se han añadido ${emotesToAdd.size} nuevos stickers al pack!"
+                            userFeedbackMessage = UiText.StringResource(
+                                R.string.packs_sync_added_count,
+                                emotesToAdd.size
+                            )
                         )
                     }
                 }
@@ -842,7 +885,9 @@ class PacksViewModel(
                     _uiState.update {
                         it.copy(
                             isApplyingSync = false,
-                            syncState = PackSyncState.Error("Error al añadir stickers: ${result.error}")
+                            syncState = PackSyncState.Error(
+                                UiText.StringResource(R.string.packs_sync_add_error, result.error.toString())
+                            )
                         )
                     }
                 }

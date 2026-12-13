@@ -3,8 +3,11 @@ package com.seventv.stickers.ui.channel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
+import com.seventv.stickers.core.common.text.toUiText
 import com.seventv.stickers.core.domain.engine.PackSplittingEngine
 import com.seventv.stickers.core.domain.engine.SplitPlan
 import com.seventv.stickers.core.domain.manager.PackImportManager
@@ -99,7 +102,11 @@ class ChannelViewModel(
                         is StickerResult.Failure -> {
                             if (!emittedSuccess) {
                                 _uiState.update {
-                                    it.copy(loadState = ChannelLoadState.Error("No se encontraron emotes para '$targetQuery'"))
+                                    it.copy(
+                                        loadState = ChannelLoadState.Error(
+                                            UiText.StringResource(R.string.channel_load_error_empty, targetQuery)
+                                        )
+                                    )
                                 }
                             }
                         }
@@ -128,7 +135,11 @@ class ChannelViewModel(
                     }
                     is StickerResult.Failure -> {
                         _uiState.update {
-                            it.copy(loadState = ChannelLoadState.Error("No se encontraron emotes para '$targetQuery'"))
+                            it.copy(
+                                loadState = ChannelLoadState.Error(
+                                    UiText.StringResource(R.string.channel_load_error_empty, targetQuery)
+                                )
+                            )
                         }
                     }
                 }
@@ -180,7 +191,7 @@ class ChannelViewModel(
                         val success = state.loadState as? ChannelLoadState.Success ?: return@update state
                         state.copy(
                             loadState = success.copy(isLoadingSet = false),
-                            addToPackErrorMessage = "Error al cargar el paquete: ${setResult.error.toUserFriendlyMessage()}"
+                            addToPackErrorMessage = setResult.error.toUserFriendlyMessage()
                         )
                     }
                 }
@@ -242,7 +253,9 @@ class ChannelViewModel(
         if (currentState.draftEmotes.size < 3) {
             _uiState.update {
                 it.copy(
-                    importState = ChannelImportState.Error("Se requieren al menos 3 stickers para crear un paquete.")
+                    importState = ChannelImportState.Error(
+                        UiText.StringResource(R.string.explore_min_draft_error, 3)
+                    )
                 )
             }
             return
@@ -271,7 +284,7 @@ class ChannelViewModel(
                 }
                 is StickerResult.Failure -> {
                     _uiState.update {
-                        it.copy(importState = ChannelImportState.Error("Error al crear pack: ${result.error}"))
+                        it.copy(importState = ChannelImportState.Error(result.error.toUserFriendlyMessage()))
                     }
                 }
             }
@@ -296,7 +309,7 @@ class ChannelViewModel(
             _uiState.update {
                 it.copy(
                     importState = ChannelImportState.Error(
-                        "Se requieren al menos 3 emotes para crear un paquete de WhatsApp (seleccionados: ${targetEmotes.size})."
+                        UiText.StringResource(R.string.channel_import_min_stickers_error, targetEmotes.size)
                     )
                 )
             }
@@ -321,7 +334,7 @@ class ChannelViewModel(
             }
             is StickerResult.Failure -> {
                 _uiState.update {
-                    it.copy(importState = ChannelImportState.Error("Error al dividir el canal: ${splitResult.error}"))
+                    it.copy(importState = ChannelImportState.Error(splitResult.error.toUserFriendlyMessage()))
                 }
             }
         }
@@ -389,21 +402,8 @@ class ChannelViewModel(
                         allCreatedPacks.addAll(result.data)
                     }
                     is StickerResult.Failure -> {
-                        val errorDetail = when (val err = result.error) {
-                            is StickerError.ExceedsSizeLimit ->
-                                "Uno de los stickers supera el tamaño permitido"
-                            is StickerError.InsufficientStickers ->
-                                "Se necesitan al menos ${err.min} stickers"
-                            is StickerError.ExceedsPackLimit ->
-                                "El paquete supera el límite de ${err.max} stickers"
-                            is StickerError.NetworkError ->
-                                err.message
-                            is StickerError.NativeEncodingFailed ->
-                                "Fallo en la codificación WebP: ${err.details}"
-                            else -> err.toString()
-                        }
                         _uiState.update {
-                            it.copy(importState = ChannelImportState.Error("Error creando el pack '${plan.packName}': $errorDetail"))
+                            it.copy(importState = ChannelImportState.Error(result.error.toUserFriendlyMessage()))
                         }
                         return@launch
                     }
@@ -461,7 +461,12 @@ class ChannelViewModel(
                             isAddingToPack = false,
                             draftEmotes = state.draftEmotes.filterNot { it.id in addedIds },
                             emotesToAddToPack = emptyList(),
-                            addToPackSuccessMessage = "¡${emotesToAdd.size} sticker${if (emotesToAdd.size > 1) "s" else ""} añadido${if (emotesToAdd.size > 1) "s" else ""} a \"$packName\"!",
+                            addToPackSuccessMessage = UiText.PluralResource(
+                                R.plurals.add_to_pack_success,
+                                emotesToAdd.size,
+                                emotesToAdd.size,
+                                packName
+                            ),
                             addToPackErrorMessage = null
                         )
                     }
@@ -488,20 +493,7 @@ class ChannelViewModel(
         }
     }
 
-    private fun StickerError.toUserFriendlyMessage(): String = when (this) {
-        is StickerError.InsufficientStickers -> "Se necesitan al menos $min stickers (actual: $actual)"
-        is StickerError.ExceedsPackLimit -> "El paquete supera el límite de $max stickers (actual: $count)"
-        is StickerError.NetworkError -> message
-        is StickerError.StorageIoError -> cause.message ?: "Error de almacenamiento al guardar los stickers"
-        is StickerError.NativeEncodingFailed -> "Fallo en la codificación WebP: $details"
-        is StickerError.ExceedsSizeLimit -> "El sticker supera el tamaño máximo permitido para WhatsApp"
-        StickerError.CorruptedSourceData -> "Datos de imagen no válidos o dañados"
-        is StickerError.UnsupportedFormat -> if (mimeType.contains(" ")) mimeType else "Formato no compatible: $mimeType"
-        StickerError.ResourceNotFound -> "No se encontró el emote requerido"
-        StickerError.RateLimited -> "Límite de peticiones alcanzado"
-        is StickerError.PackNotFound -> "Paquete no encontrado: $identifier"
-        is StickerError.ValidationError -> message
-    }
+    private fun StickerError.toUserFriendlyMessage(): UiText = toUiText()
 
     class Factory(
         private val sevenTvRepository: SevenTvRepository,

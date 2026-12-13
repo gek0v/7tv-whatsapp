@@ -3,6 +3,7 @@ package com.seventv.stickers.core.media.sound
 import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
+import com.seventv.stickers.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -122,7 +123,10 @@ class AndroidVoiceRecorderManager(
             activeFile = null
             _state.value = VoiceRecordingState(
                 isRecording = false,
-                error = "No se pudo iniciar la grabación: ${e.message ?: "error de micrófono"}"
+                error = context.getString(
+                    R.string.studio_recorder_start_error,
+                    e.message ?: context.getString(R.string.studio_recorder_mic_error)
+                )
             )
         }
     }
@@ -154,7 +158,9 @@ class AndroidVoiceRecorderManager(
                 isRecording = false,
                 amplitudeNormalized = 0f,
                 recordedFile = if (valid) file else null,
-                error = if (!valid && it.error == null) "Grabación demasiado corta" else it.error
+                error = if (!valid && it.error == null) {
+                    context.getString(R.string.studio_recorder_too_short)
+                } else it.error
             )
         }
         return if (valid) file else null

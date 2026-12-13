@@ -30,12 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seventv.stickers.R
 import com.seventv.stickers.core.updater.AppUpdateManager
 import com.seventv.stickers.core.updater.UpdateStatus
 import com.seventv.stickers.ui.theme.DarkOnSurface
@@ -93,13 +95,13 @@ fun UpdateSettingsDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Actualizaciones",
+                                text = stringResource(R.string.update_settings_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = DarkOnSurface
                             )
                             Text(
-                                text = "Versión instalada v${state.currentVersion}",
+                                text = stringResource(R.string.update_settings_installed_version, state.currentVersion),
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
                                 color = DarkOnSurfaceVariant
@@ -112,7 +114,7 @@ fun UpdateSettingsDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = DarkOnSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
@@ -136,13 +138,13 @@ fun UpdateSettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Comprobación automática",
+                                    text = stringResource(R.string.update_settings_auto_check_title),
                                     color = DarkOnSurface,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Buscar nuevas releases en GitHub al abrir la app",
+                                    text = stringResource(R.string.update_settings_auto_check_desc),
                                     color = DarkOnSurfaceVariant,
                                     fontSize = 11.sp
                                 )
@@ -165,13 +167,13 @@ fun UpdateSettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Descargar solo con Wi-Fi",
+                                    text = stringResource(R.string.update_settings_wifi_only_title),
                                     color = DarkOnSurface,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Evitar descargas de APK usando datos móviles",
+                                    text = stringResource(R.string.update_settings_wifi_only_desc),
                                     color = DarkOnSurfaceVariant,
                                     fontSize = 11.sp
                                 )
@@ -200,7 +202,7 @@ fun UpdateSettingsDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Ya tienes la última versión disponible.",
+                                text = stringResource(R.string.update_settings_up_to_date),
                                 color = WhatsAppGreen,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
@@ -235,7 +237,7 @@ fun UpdateSettingsDialog(
                             color = NightDarkPurple
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Buscando…", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.update_settings_checking), fontWeight = FontWeight.Bold)
                     } else {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -243,7 +245,7 @@ fun UpdateSettingsDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Buscar actualizaciones ahora", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.update_settings_check_now), fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.seventv.stickers.R
 import com.seventv.stickers.ui.theme.CheckerboardDark
 import com.seventv.stickers.ui.theme.CheckerboardLight
 import com.seventv.stickers.ui.theme.WhatsAppDarkBubble
@@ -45,9 +46,15 @@ object ChatSimulatorDefaults {
     }
 
     fun modeTitle(mode: ChatSimulatorMode): String = when (mode) {
-        ChatSimulatorMode.WHATSAPP_DARK -> "WA Oscuro"
-        ChatSimulatorMode.WHATSAPP_LIGHT -> "WA Claro"
-        ChatSimulatorMode.CHECKERBOARD -> "Malla"
+        ChatSimulatorMode.WHATSAPP_DARK -> "WA Dark"
+        ChatSimulatorMode.WHATSAPP_LIGHT -> "WA Light"
+        ChatSimulatorMode.CHECKERBOARD -> "Grid"
+    }
+
+    fun modeTitleRes(mode: ChatSimulatorMode): Int = when (mode) {
+        ChatSimulatorMode.WHATSAPP_DARK -> R.string.chat_mode_wa_dark
+        ChatSimulatorMode.WHATSAPP_LIGHT -> R.string.chat_mode_wa_light
+        ChatSimulatorMode.CHECKERBOARD -> R.string.chat_mode_checkerboard
     }
 }
 

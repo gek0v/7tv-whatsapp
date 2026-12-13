@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import com.seventv.stickers.ui.components.CoilSetup
 import com.seventv.stickers.ui.components.EmoteCardDefaults
@@ -97,13 +99,13 @@ fun StudioEmotePickerModal(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Elegir Emote",
+                            text = stringResource(R.string.studio_picker_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = DarkOnSurface
                         )
                         Text(
-                            text = "7TV · BTTV · FFZ · Twitch",
+                            text = stringResource(R.string.studio_picker_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = ElectricCyan
                         )
@@ -111,7 +113,7 @@ fun StudioEmotePickerModal(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = DarkOnSurfaceVariant
                         )
                     }
@@ -124,7 +126,7 @@ fun StudioEmotePickerModal(
                     onValueChange = onQueryChange,
                     placeholder = {
                         Text(
-                            text = "Buscar emotes (ej: PepeLaugh, catJAM)...",
+                            text = stringResource(R.string.studio_picker_hint),
                             color = DarkOnSurfaceVariant.copy(alpha = 0.7f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -142,7 +144,7 @@ fun StudioEmotePickerModal(
                             IconButton(onClick = { onQueryChange("") }) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Limpiar",
+                                    contentDescription = stringResource(R.string.common_clear),
                                     tint = DarkOnSurfaceVariant
                                 )
                             }
@@ -173,7 +175,7 @@ fun StudioEmotePickerModal(
                         }
                         results.isEmpty() -> {
                             Text(
-                                text = "No se encontraron emotes para '$query'.",
+                                text = stringResource(R.string.studio_picker_empty, query),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = DarkOnSurfaceVariant,
                                 modifier = Modifier.align(Alignment.Center)

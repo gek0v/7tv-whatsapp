@@ -1,6 +1,8 @@
 package com.seventv.stickers.core.domain.manager
 
+import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.engine.SplitPlan
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.data.repository.StickerPackRepository
@@ -29,7 +31,8 @@ sealed interface PackImportProgress {
     ) : PackImportProgress
     data class Failed(
         val streamerName: String,
-        val errorMessage: String
+        val errorMessage: String,
+        val errorText: UiText = UiText.DynamicString(errorMessage)
     ) : PackImportProgress
 }
 
@@ -84,7 +87,12 @@ class PackImportManager(
                         is StickerResult.Failure -> {
                             _progress.value = PackImportProgress.Failed(
                                 streamerName = streamerName,
-                                errorMessage = "Error creando el pack '${plan.packName}': ${result.error}"
+                                errorMessage = "Failed creating pack '${plan.packName}': ${result.error}",
+                                errorText = UiText.StringResource(
+                                    R.string.import_error_creating_pack,
+                                    plan.packName,
+                                    result.error.toString()
+                                )
                             )
                             return@launch
                         }

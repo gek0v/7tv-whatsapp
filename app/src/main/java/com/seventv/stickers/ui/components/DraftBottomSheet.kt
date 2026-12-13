@@ -39,17 +39,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.network.model.SevenTvEmote
 
 object DraftBottomSheetDefaults {
     const val MIN_STICKERS = 3
     const val MAX_STICKERS = 30
-    const val HELPER_INSUFFICIENT = "Añade al menos 3 stickers para exportar a WhatsApp"
-    const val HELPER_EXCEEDED = "El límite máximo es de 30 stickers por paquete"
+    const val HELPER_INSUFFICIENT = "Add at least 3 stickers to export to WhatsApp"
+    const val HELPER_EXCEEDED = "Maximum limit is 30 stickers per pack"
 
     fun canCreate(count: Int, packName: String = "Draft"): Boolean =
         count in MIN_STICKERS..MAX_STICKERS && packName.isNotBlank()
@@ -57,6 +59,12 @@ object DraftBottomSheetDefaults {
     fun helperText(count: Int): String? = when {
         count < MIN_STICKERS -> HELPER_INSUFFICIENT
         count > MAX_STICKERS -> HELPER_EXCEEDED
+        else -> null
+    }
+
+    fun helperTextRes(count: Int): Int? = when {
+        count < MIN_STICKERS -> R.string.draft_sheet_helper_insufficient
+        count > MAX_STICKERS -> R.string.draft_sheet_helper_exceeded
         else -> null
     }
 }
@@ -82,7 +90,7 @@ fun DraftBottomSheet(
     val status = DockedDraftPillDefaults.draftStatus(count)
     val statusColor = DockedDraftPillDefaults.statusColor(status, MaterialTheme.colorScheme)
     val canCreate = DraftBottomSheetDefaults.canCreate(count, packName)
-    val helperText = DraftBottomSheetDefaults.helperText(count)
+    val helperTextRes = DraftBottomSheetDefaults.helperTextRes(count)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -105,7 +113,7 @@ fun DraftBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Borrador del Paquete",
+                    text = stringResource(R.string.draft_sheet_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -138,8 +146,8 @@ fun DraftBottomSheet(
             OutlinedTextField(
                 value = packName,
                 onValueChange = onPackNameChanged,
-                label = { Text("Nombre del paquete") },
-                placeholder = { Text("Ej: Mis Favoritos 7TV") },
+                label = { Text(stringResource(R.string.draft_sheet_name_label)) },
+                placeholder = { Text(stringResource(R.string.draft_sheet_name_placeholder)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -155,7 +163,7 @@ fun DraftBottomSheet(
 
             // Section Subtitle
             Text(
-                text = "Stickers en el paquete ($count)",
+                text = stringResource(R.string.draft_sheet_stickers_count, count),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -171,7 +179,7 @@ fun DraftBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "El borrador está vacío. Añade emotes desde la búsqueda.",
+                        text = stringResource(R.string.draft_sheet_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -217,7 +225,7 @@ fun DraftBottomSheet(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Quitar ${emote.name}",
+                                    contentDescription = stringResource(R.string.draft_sheet_remove_cd, emote.name),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -228,10 +236,10 @@ fun DraftBottomSheet(
             }
 
             // Validation Helper Text
-            if (helperText != null) {
+            if (helperTextRes != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = helperText,
+                    text = stringResource(helperTextRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (count < DraftBottomSheetDefaults.MIN_STICKERS) MaterialTheme.colorScheme.error else DockedDraftPillDefaults.WarningOrange
                 )
@@ -253,7 +261,7 @@ fun DraftBottomSheet(
                 )
             ) {
                 Text(
-                    text = "Crear Paquete",
+                    text = stringResource(R.string.draft_sheet_create_cta),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -269,7 +277,7 @@ fun DraftBottomSheet(
                     .height(48.dp)
             ) {
                 Text(
-                    text = "Añadir a un pack existente...",
+                    text = stringResource(R.string.draft_sheet_add_existing_cta),
                     style = MaterialTheme.typography.labelLarge
                 )
             }

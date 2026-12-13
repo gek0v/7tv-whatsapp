@@ -36,9 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import com.seventv.stickers.ui.theme.ErrorRed
 import com.seventv.stickers.ui.theme.WhatsAppGreen
@@ -63,9 +65,15 @@ object DockedDraftPillDefaults {
         }
 
     fun statusMessage(status: DraftStatus): String = when (status) {
-        DraftStatus.INSUFFICIENT -> "Mínimo 3 requeridos"
-        DraftStatus.READY -> "Listo para WhatsApp"
-        DraftStatus.EXCEEDED -> "Límite excedido"
+        DraftStatus.INSUFFICIENT -> "Minimum 3 required"
+        DraftStatus.READY -> "Ready for WhatsApp"
+        DraftStatus.EXCEEDED -> "Limit exceeded"
+    }
+
+    fun statusMessageRes(status: DraftStatus): Int = when (status) {
+        DraftStatus.INSUFFICIENT -> R.string.draft_pill_min_required
+        DraftStatus.READY -> R.string.draft_pill_ready
+        DraftStatus.EXCEEDED -> R.string.draft_pill_exceeded
     }
 
     fun statusMessage(count: Int, minCount: Int = MIN_STICKERS, maxCount: Int = MAX_STICKERS): String =
@@ -195,7 +203,11 @@ fun DockedDraftPill(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = DockedDraftPillDefaults.counterText(count),
+                            text = stringResource(
+                                R.string.draft_counter_format,
+                                count,
+                                DockedDraftPillDefaults.MAX_STICKERS
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -209,7 +221,7 @@ fun DockedDraftPill(
                                     .background(statusColor, CircleShape)
                             )
                             Text(
-                                text = DockedDraftPillDefaults.statusMessage(status),
+                                text = stringResource(DockedDraftPillDefaults.statusMessageRes(status)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = statusColor
                             )
@@ -239,7 +251,7 @@ fun DockedDraftPill(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Revisar Pack ▶",
+                                text = stringResource(R.string.draft_pill_review_cta),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = Color.White
                             )

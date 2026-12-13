@@ -44,11 +44,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.seventv.stickers.R
 import com.seventv.stickers.core.domain.model.PackSticker
 import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.ui.theme.WhatsAppGreen
@@ -81,9 +83,15 @@ object PackHeroCardDefaults {
         syncStatus(pack.isWhitelisted, hasPendingChanges)
 
     fun statusLabel(status: PackSyncStatus): String = when (status) {
-        PackSyncStatus.SYNCED -> "Sincronizado"
-        PackSyncStatus.PENDING -> "Pendiente"
-        PackSyncStatus.NOT_EXPORTED -> "No exportado"
+        PackSyncStatus.SYNCED -> "Synced"
+        PackSyncStatus.PENDING -> "Pending"
+        PackSyncStatus.NOT_EXPORTED -> "Not exported"
+    }
+
+    fun statusLabelRes(status: PackSyncStatus): Int = when (status) {
+        PackSyncStatus.SYNCED -> R.string.pack_status_synced
+        PackSyncStatus.PENDING -> R.string.pack_status_pending
+        PackSyncStatus.NOT_EXPORTED -> R.string.pack_status_not_exported
     }
 
     fun statusEmoji(status: PackSyncStatus): String = when (status) {
@@ -174,7 +182,11 @@ fun PackHeroCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Por ${pack.publisher} • ${if (pack.isAnimated) "Animado" else "Estático"}",
+                        text = stringResource(
+                            R.string.pack_by_publisher_format,
+                            pack.publisher,
+                            stringResource(if (pack.isAnimated) R.string.common_animated else R.string.common_static)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -227,7 +239,7 @@ fun PackHeroCard(
                                     .background(statusColor, CircleShape)
                             )
                             Text(
-                                text = PackHeroCardDefaults.statusLabel(syncStatus),
+                                text = stringResource(PackHeroCardDefaults.statusLabelRes(syncStatus)),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -300,7 +312,7 @@ fun PackHeroCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Sin stickers aún",
+                        text = stringResource(R.string.pack_no_stickers_yet),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -329,7 +341,7 @@ fun PackHeroCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Opciones de ${pack.name}",
+                            contentDescription = stringResource(R.string.pack_options_cd, pack.name),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -344,7 +356,7 @@ fun PackHeroCard(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Renombrar",
+                                    text = stringResource(R.string.common_rename),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -365,7 +377,7 @@ fun PackHeroCard(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Duplicar",
+                                    text = stringResource(R.string.common_duplicate),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -386,7 +398,7 @@ fun PackHeroCard(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Eliminar",
+                                    text = stringResource(R.string.common_delete),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.error
                                 )

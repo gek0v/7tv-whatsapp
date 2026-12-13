@@ -1,6 +1,8 @@
 package com.seventv.stickers.core.updater
 
 import com.seventv.stickers.BuildConfig
+import com.seventv.stickers.R
+import com.seventv.stickers.core.common.text.UiText
 
 data class AppUpdateInfo(
     val currentVersion: String,
@@ -19,7 +21,11 @@ sealed interface UpdateCheckResult {
     data class UpdateAvailable(val info: AppUpdateInfo) : UpdateCheckResult
     data object UpToDate : UpdateCheckResult
     data object Skipped : UpdateCheckResult
-    data class Error(val message: String, val cause: Throwable? = null) : UpdateCheckResult
+    data class Error(
+        val message: String,
+        val messageText: UiText = UiText.DynamicString(message),
+        val cause: Throwable? = null
+    ) : UpdateCheckResult
 }
 
 class AppUpdateChecker(
@@ -62,8 +68,10 @@ class AppUpdateChecker(
                 ifNoneMatch = snapshot.etag
             )
         } catch (e: Exception) {
+            val detail = e.message ?: "network error"
             return UpdateCheckResult.Error(
-                message = "No se pudo comprobar actualizaciones: ${e.message ?: "error de red"}",
+                message = "Could not check for updates: $detail",
+                messageText = UiText.StringResource(R.string.update_error_check, detail),
                 cause = e
             )
         }
@@ -79,15 +87,21 @@ class AppUpdateChecker(
         }
 
         if (!response.isSuccessful) {
-            val message = when (response.code()) {
-                403, 429 -> "Límite de peticiones de GitHub alcanzado. Inténtalo más tarde."
-                404 -> "No se encontraron releases publicadas en GitHub."
-                else -> "Error al consultar GitHub Releases (HTTP ${response.code()})."
+            val (message, messageText) = when (response.code()) {
+                403, 429 -> "GitHub rate limit reached. Please try again later." to
+                    UiText.StringResource(R.string.update_error_github_rate_limit)
+                404 -> "No published releases found on GitHub." to
+                    UiText.StringResource(R.string.update_error_no_releases)
+                else -> "Error querying GitHub Releases (HTTP ${response.code()})." to
+                    UiText.StringResource(R.string.update_error_github_http, response.code())
             }
-            return UpdateCheckResult.Error(message)
+            return UpdateCheckResult.Error(message = message, messageText = messageText)
         }
 
-        val release = response.body() ?: return UpdateCheckResult.Error("Respuesta vacía de GitHub Releases.")
+        val release = response.body() ?: return UpdateCheckResult.Error(
+            message = "Empty response from GitHub Releases.",
+            messageText = UiText.StringResource(R.string.update_error_github_empty)
+        )
         val etag = response.headers()["ETag"] ?: snapshot.etag
         val encoded = GitHubReleaseService.json.encodeToString(GitHubReleaseDto.serializer(), release)
         preferences.saveCheckResult(
@@ -126,7 +140,7 @@ class AppUpdateChecker(
         val info = AppUpdateInfo(
             currentVersion = SemVer.normalizeDisplayVersion(currentVersion),
             latestVersion = normalizedRemote,
-            releaseTitle = release.name?.takeIf { it.isNotBlank() } ?: "Versión $normalizedRemote",
+            releaseTitle = release.name?.takeIf { it.isNotBlank() } ?: "Version $normalizedRemote",
             changelogMarkdown = release.body?.trim().orEmpty(),
             apkUrl = apkAsset.browserDownloadUrl,
             apkFileName = apkAsset.name,
