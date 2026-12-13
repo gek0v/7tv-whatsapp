@@ -26,22 +26,18 @@ This roadmap tracks the evolution of `7tv-whatsapp` as a global, high-polish nat
 
 ## Milestone 2 — Release `v1.5.0` & Global English Showcase
 
-**Goal:** Publish an installable `v1.5.0` APK and upgrade repository presentation to an English-first, visual showcase standard. *(Requires explicit user confirmation before creating tags or publishing a GitHub Release.)*
+**Goal:** Publish an installable `v1.5.0` APK and upgrade repository presentation to an English-first, visual showcase standard.
 
 ### 2.1 Release `v1.5.0` Preparation
-- [ ] Bump `versionCode` (10) and `versionName` (`1.5.0`) in `app/build.gradle.kts`.
-- [ ] Verify full unit tests, lint checks, and reproducible APK build (`assembleRelease`) + compute SHA-256 checksum for the in-app updater.
-- [ ] Prepare English release notes covering Sticker Studio (audio trim + 8 ms fade, mic recording, MP4/WebM video visual sources, Contain/Crop framing, Loop/Hold final frame) and full EN/ES localization.
-- [ ] Tag `v1.5.0` and publish GitHub Release with attached APK artifact upon final user approval.
+- [x] Bump `versionCode` (10) and `versionName` (`1.5.0`) in `app/build.gradle.kts`.
+- [x] Verify full unit tests, lint checks, and release APK build (`assembleRelease`) + compute SHA-256 checksum for the in-app updater.
+- [x] Prepare English release notes covering Sticker Studio (audio trim + 8 ms fade, mic recording, MP4/WebM video visual sources, Contain/Crop framing, Loop/Hold final frame) and full EN/ES localization.
+- [x] Tag `v1.5.0` and publish GitHub Release with attached APK artifact (`7tv-stickers-v1.5.0.apk`).
 
 ### 2.2 English-First `README.md` & Visual Showcase
-- [ ] Migrate `README.md` to **English-first** (retaining Spanish version at `README.es.md`).
-- [ ] Capture fresh English screenshots / animated demos of:
-  - Multi-provider Emote Explorer (7TV, BTTV, FFZ, Twitch)
-  - Channel Emote Importer & Smart Pack Splitting
-  - Sticker Studio (custom Sound Stickers + audio waveform trimmer)
-  - WhatsApp Sticker Pack Inspector & Export flow
-- [ ] Add prominent direct download badge/link to the latest GitHub Release APK and update `ARCHITECURE.md` / `FUNCIONALIDADES.md` cross-links.
+- [x] Migrate `README.md` to **English-first** (retaining Spanish version at `README.es.md`).
+- [x] Provide genuine visual showcase assets (`docs/assets/logo.png` + GitHub Mermaid architecture & Sticker Studio muxing diagrams + technical spec tables, without fabricated screenshots).
+- [x] Add prominent direct download badge/link to the latest GitHub Release APK and update `ARCHITECURE.md` / `FUNCIONALIDADES.md` cross-links.
 
 ---
 
