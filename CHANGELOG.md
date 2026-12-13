@@ -2,6 +2,13 @@
 
 All notable changes to **7TV Stickers for WhatsApp** are documented in this file.
 
+## [v1.5.1] - 2026-12-13
+
+### Changed
+- **App Logo & Adaptive Launcher Icons Refresh:**
+  - Updated the app emblem (`docs/assets/logo.png`, `ic_seventv_logo.png`) to the unified green-to-cyan WhatsApp speech-bubble gradient framing the **7TV** lockup.
+  - Regenerated all launcher mipmap assets (`mdpi`–`xxxhdpi`, including square, round, and adaptive foreground icons) and aligned `ic_launcher_background` (`#0E1319`) for seamless adaptive icon masking.
+
 ## [v1.5.0] - 2026-12-13
 
 ### Added
