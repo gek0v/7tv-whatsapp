@@ -10,6 +10,9 @@ import com.seventv.stickers.core.network.model.toUnifiedEmote
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -170,7 +173,7 @@ class DefaultEmoteDownloader(
         }
     }
 
-    private fun downloadToStream(
+    private suspend fun downloadToStream(
         url: String,
         outputStream: OutputStream,
         onResponse: (Response) -> Unit = {}
@@ -183,8 +186,16 @@ class DefaultEmoteDownloader(
             )
         }
 
+        val call = okHttpClient.newCall(request)
+        val completionHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) {
+                call.cancel()
+            }
+        }
+
         try {
-            okHttpClient.newCall(request).execute().use { response ->
+            call.execute().use { response ->
+                currentCoroutineContext().ensureActive()
                 onResponse(response)
 
                 if (response.code == 404) {
@@ -227,6 +238,7 @@ class DefaultEmoteDownloader(
                 var bytesRead: Int
 
                 while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                    currentCoroutineContext().ensureActive()
                     totalBytesRead += bytesRead
                     if (totalBytesRead > MAX_PAYLOAD_BYTES) {
                         return StickerResult.Failure(
@@ -256,6 +268,7 @@ class DefaultEmoteDownloader(
         } catch (e: DiskStorageException) {
             return StickerResult.Failure(StickerError.StorageIoError(e.cause ?: e))
         } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
             return StickerResult.Failure(
                 StickerError.NetworkError(message = e.message ?: "Network error")
             )
@@ -264,6 +277,8 @@ class DefaultEmoteDownloader(
             return StickerResult.Failure(
                 StickerError.NetworkError(message = e.message ?: "Unexpected error")
             )
+        } finally {
+            completionHandle?.dispose()
         }
     }
 

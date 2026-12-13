@@ -4,11 +4,15 @@ import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.network.model.DownloadedEmoteAsset
 import com.seventv.stickers.core.network.model.SevenTvEmote
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -288,12 +292,16 @@ class DefaultEmoteDownloaderTest {
     @Test
     fun coroutineCancellationDeletesTempFile() = runTest {
         val payload = ByteArray(1024 * 512) { 0x42 }
-        mockWebServer.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setBodyDelay(1, java.util.concurrent.TimeUnit.SECONDS)
-                .setBody(Buffer().write(payload))
-        )
+        val requestArrived = CompletableDeferred<Unit>()
+        mockWebServer.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requestArrived.complete(Unit)
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setBodyDelay(5, java.util.concurrent.TimeUnit.SECONDS)
+                    .setBody(Buffer().write(payload))
+            }
+        }
 
         val emote = SevenTvEmote(
             id = "cancel_me",
@@ -308,8 +316,8 @@ class DefaultEmoteDownloaderTest {
         val job = launch {
             downloader.downloadEmote(emote)
         }
-        kotlinx.coroutines.delay(50)
-        job.cancel()
+        requestArrived.await()
+        job.cancelAndJoin()
 
         val cacheFolder = File(tempDir, "7tv_emotes_cache")
         val cacheFiles = cacheFolder.listFiles() ?: emptyArray()
