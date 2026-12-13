@@ -10,7 +10,7 @@
 ## 1. Resumen Ejecutivo
 
 Este documento define la arquitectura técnica y la especificación de diseño del **Subproyecto 5: Capa de Presentación & UI**.
-El objetivo es transformar la aplicación en una experiencia nativa moderna, rápida y reactiva en **Jetpack Compose** con **Material 3**, priorizando el modo oscuro conforme a [`Design.md`](file:///D:/Workspaces/7tv-whatsapp/Design.md) y [`ARCHITECURE.md`](file:///D:/Workspaces/7tv-whatsapp/ARCHITECURE.md).
+El objetivo es transformar la aplicación en una experiencia nativa moderna, rápida y reactiva en **Jetpack Compose** con **Material 3**, priorizando el modo oscuro conforme a [`Design.md`](file:///D:/Workspaces/7tv-whatsapp/Design.md) y [`ARCHITECTURE.md`](file:///D:/Workspaces/7tv-whatsapp/ARCHITECTURE.md).
 
 La interfaz conectará los motores desarrollados en los subproyectos anteriores:
 1. **Subproyecto 1 (Media Pipeline):** Conversión y optimización a WebP estático/animado de 512x512 px.

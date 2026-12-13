@@ -31,11 +31,11 @@
 
 ## Key Capabilities
 
-- **Multi-Provider Emote Explorer:** Browse and search emotes across **7TV**, **BetterTTV (BTTV)**, **FrankerFaceZ (FFZ)**, and **Twitch** with filters for trending, global, animated, static, or direct emote URLs/IDs.
-- **Channel Importer & Smart Pack Splitting:** Import full Twitch or Kick streamer emote sets in one tap; sets exceeding WhatsApp's 30-sticker pack limit are automatically split into balanced 3–30 sticker packs.
+- **Multi-Provider Emote Explorer:** Browse and search emotes across **7TV**, **BetterTTV (BTTV)**, **FrankerFaceZ (FFZ)**, and **Twitch** with filters for trending, top, animated, static, provider, or direct emote URLs/IDs.
+- **Channel Importer & Smart Pack Splitting:** Import full Twitch streamer emote sets across providers in one tap; sets exceeding WhatsApp's 30-sticker pack limit are automatically split into balanced 3–30 sticker packs.
 - **Sticker Studio (Sound Stickers):** Create custom `512 × 512` H.264 + AAC-LC MP4 sound stickers directly on device:
   - Trim external audio files (`1–10 s` for static visuals, `1–5 s` for animated visuals) with automatic **8 ms linear PCM edge fade-in/out** to eliminate clicks and pops.
-  - Record custom voiceovers straight from the microphone as **AAC (`VOICE_RECOGNITION`)** audio.
+  - Record custom voiceovers straight from the microphone as **AAC (`.m4a`, `MIC`)** audio.
   - Use **MP4 / WebM video clips** as visual sources (with bounded frame extraction and optional audio-track reuse) alongside emotes or images.
   - Control framing (**Contain** vs **Crop**) and animation end behavior when audio is longer than the loop (**Loop** vs **Hold last frame**), synced 1:1 between live Compose preview and MP4 encoding.
 - **WhatsApp Pack Manager & Chat Inspector:** Create, rename, reorder (drag & drop), update synced WhatsApp packs, inspect transparency on dark / light / WhatsApp chat wallpapers, attach up to **3 contextual emojis per sticker**, and export animated emotes as GIFs.
@@ -50,7 +50,7 @@
 flowchart LR
     subgraph Sources ["Emote & Media Sources"]
         S1["7TV / BTTV / FFZ / Twitch APIs"]
-        S2["Twitch & Kick Channels"]
+        S2["Twitch Channels"]
         S3["Audio File / Mic AAC / MP4 & WebM"]
     end
 
@@ -119,7 +119,7 @@ flowchart TD
 ## Install APK (End Users)
 
 1. Open **[GitHub Releases (Latest)](https://github.com/gek0v/7tv-whatsapp/releases/latest)**.
-2. Download `7tv-stickers-v1.5.0.apk` (or the latest attached `.apk`).
+2. Download `7tv-stickers-v1.5.2.apk` (or the latest attached `.apk`).
 3. Verify the SHA-256 digest listed in the release notes if desired, open the APK on **Android 8.0+**, and allow installation from unknown sources when prompted.
 4. Once installed, the app automatically checks for future releases and verifies downloads before launching the system package installer.
 
@@ -164,7 +164,7 @@ Outputs are generated under `app/build/outputs/apk/debug/` and `app/build/output
 ## Project Architecture & Documentation
 
 - **[ROADMAP.md](ROADMAP.md):** Milestone tracking (`Milestone 1–3`) and feature status.
-- **[ARCHITECTURE.md](ARCHITECURE.md):** Clean Architecture + MVI/MVVM breakdown, Room schema, JNI/CMake media pipeline, and WhatsApp `StickerContentProvider` contract.
+- **[ARCHITECTURE.md](ARCHITECTURE.md):** Clean Architecture + MVI/MVVM breakdown, Room schema, JNI/CMake media pipeline, and WhatsApp `StickerContentProvider` contract.
 - **[FUNCIONALIDADES.md](FUNCIONALIDADES.md):** Feature specifications and WhatsApp sticker constraints (Spanish).
 - **[DESIGN.md](DESIGN.md):** Vaporwave / Material 3 UI design system, palette, and user flows.
 - **[CONTRIBUTING.md](CONTRIBUTING.md):** Code conventions, commit format, and contribution guidelines.

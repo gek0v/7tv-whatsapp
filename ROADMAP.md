@@ -37,7 +37,7 @@ This roadmap tracks the evolution of `7tv-whatsapp` as a global, high-polish nat
 ### 2.2 English-First `README.md` & Visual Showcase
 - [x] Migrate `README.md` to **English-first** (retaining Spanish version at `README.es.md`).
 - [x] Provide genuine visual showcase assets (`docs/assets/logo.png` + GitHub Mermaid architecture & Sticker Studio muxing diagrams + technical spec tables, without fabricated screenshots).
-- [x] Add prominent direct download badge/link to the latest GitHub Release APK and update `ARCHITECURE.md` / `FUNCIONALIDADES.md` cross-links.
+- [x] Add prominent direct download badge/link to the latest GitHub Release APK and update `ARCHITECTURE.md` / `FUNCIONALIDADES.md` cross-links.
 
 ---
 

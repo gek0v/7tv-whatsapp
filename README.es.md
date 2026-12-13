@@ -33,17 +33,17 @@
 
 **7TV Stickers for WhatsApp** es una aplicación nativa para Android desarrollada en **Kotlin** y **Jetpack Compose** que conecta la cultura de emotes de streaming con WhatsApp.
 
-Permite explorar catálogos globales multi-proveedor, importar colecciones completas de canales de Twitch o Kick, convertir emotes en packs compatibles con WhatsApp mediante **libwebp** nativo en C++ (JNI/NDK) y crear **Sound Stickers MP4** propios desde **Sticker Studio**.
+Permite explorar catálogos globales multi-proveedor, importar colecciones completas de canales de Twitch, convertir emotes en packs compatibles con WhatsApp mediante **libwebp** nativo en C++ (JNI/NDK) y crear **Sound Stickers MP4** propios desde **Sticker Studio**.
 
 ---
 
 ## ✨ Características Principales
 
-* 🔍 **Explorador Multi-Proveedor:** Busca y filtra emotes en **7TV**, **BetterTTV (BTTV)**, **FrankerFaceZ (FFZ)** y **Twitch** (populares, globales, animados, estáticos o por URL/ID).
-* 📺 **Importación por Canal y División Inteligente:** Introduce cualquier canal de Twitch o Kick y divide colecciones grandes automáticamente en packs balanceados de 3 a 30 stickers.
+* 🔍 **Explorador Multi-Proveedor:** Busca y filtra emotes en **7TV**, **BetterTTV (BTTV)**, **FrankerFaceZ (FFZ)** y **Twitch** (tendencias, populares, animados, estáticos, por proveedor o por URL/ID directo).
+* 📺 **Importación por Canal y División Inteligente:** Introduce cualquier canal de Twitch (7TV, BTTV, FFZ y Twitch) y divide colecciones grandes automáticamente en packs balanceados de 3 a 30 stickers.
 * 🎙️ **Sticker Studio (Stickers con Sonido):** Exporta vídeos MP4 `512 × 512` (H.264 + AAC-LC) directamente en el dispositivo:
   * Recorte de audio (`1–10 s` en visuales estáticos, `1–5 s` en animados) con **fade-in/fade-out PCM lineal de 8 ms** para eliminar clics en los bordes.
-  * Grabación directa desde micrófono en **AAC (`VOICE_RECOGNITION`)**.
+  * Grabación directa desde micrófono en **AAC (`.m4a`, `MIC`)**.
   * Soporte para **vídeos MP4 / WebM** como fuente visual con extracción automática de su pista de audio.
   * Modos de encuadre (**Contain** / **Crop**) y bucle de animación (**Loop** / **Último frame**) sincronizados 1:1 entre previsualización y renderizado.
 * 🎭 **Gestor de Packs e Inspector de Chat:** Previsualiza stickers sobre fondos oscuros, claros y tapiz de WhatsApp, reordena con drag & drop, asigna hasta **3 emojis contextuales** y comparte emotes animados como GIF.
@@ -62,6 +62,19 @@ flowchart LR
     Muxer --> Share["Share Sheet (MP4 Sound Stickers)"]
 ```
 
+### Flujo de Muxing de Audio/Vídeo en Sticker Studio
+
+```mermaid
+flowchart TD
+    V["Fuente visual: Emote estático/animado, Imagen o Clip MP4/WebM"] --> C["Lienzo 512x512 (Contain o Crop + Padding 16 px)"]
+    A["Fuente de audio: Archivo de audio, Micrófono (AAC) o Pista de vídeo"] --> T["Recorte de rango (1-10 s estático / 1-5 s animado)"]
+    T --> F["Decodificador PCM -> Fade-In / Fade-Out lineal de 8 ms"]
+    C --> L["Sincronía de bucle: Loop vs Último frame"]
+    L --> M["Hardware MediaCodec H.264 (24 FPS, 1.5 Mbps) + AAC-LC (44.1 kHz, 128 kbps)"]
+    F --> M
+    M --> OUT["Salida MediaMuxer (.mp4 listo para compartir / WhatsApp)"]
+```
+
 ---
 
 ## ⚙️ Especificaciones Técnicas
@@ -74,6 +87,7 @@ flowchart LR
 | **Margen de seguridad** | `16 px` transparente | `16 px` transparente | `1 px` transparente |
 | **Duración / FPS** | N/A | `≤ 3 s` / `≤ 30 fps` | Estático |
 | **Capacidad del pack** | `3–30` stickers | `3–30` stickers | `1` icono por pack |
+| **Mapeo de emojis** | Hasta `3` emojis | Hasta `3` emojis | N/A |
 
 * **Sticker Studio MP4:** H.264 `512 × 512` (`16 px` padding, `24 FPS`, `1.5 Mbps`) + AAC-LC (`44.1 kHz` estéreo, `128 kbps`, fade PCM `8 ms`).
 
@@ -82,8 +96,8 @@ flowchart LR
 ## 📥 Descarga e Instalación
 
 1. Entra en **[GitHub Releases (Última versión)](https://github.com/gek0v/7tv-whatsapp/releases/latest)**.
-2. Descarga `7tv-stickers-v1.5.0.apk` (o el `.apk` más reciente adjunto).
-3. Ábrelo en tu dispositivo **Android 8.0 o superior** y habilita la instalación desde orígenes desconocidos si el sistema lo pide.
+2. Descarga `7tv-stickers-v1.5.2.apk` (o el `.apk` más reciente adjunto).
+3. Verifica opcionalmente el resumen SHA-256 de las notas de la release, ábrelo en tu dispositivo **Android 8.0 o superior** y habilita la instalación desde orígenes desconocidos si el sistema lo pide.
 
 ---
 
@@ -107,13 +121,19 @@ cd 7tv-whatsapp
 ./gradlew assembleRelease
 ```
 
+En Windows PowerShell:
+
+```powershell
+.\gradlew.bat test lintDebug assembleDebug assembleRelease --console=plain
+```
+
 ---
 
 ## 📚 Documentación Relacionada
 
 * 🇺🇸 [**README.md**](README.md): English-first documentation.
-* 🗺️ [**ROADMAP.md**](ROADMAP.md): Hoja de ruta por milestones (`v1.5.0` y evolución continua).
-* 📐 [**ARCHITECTURE.md**](ARCHITECURE.md): Arquitectura detallada, esquema Room y pipeline JNI/IPC.
+* 🗺️ [**ROADMAP.md**](ROADMAP.md): Hoja de ruta por milestones y evolución continua.
+* 📐 [**ARCHITECTURE.md**](ARCHITECTURE.md): Arquitectura detallada, esquema Room y pipeline JNI/IPC.
 * ✨ [**FUNCIONALIDADES.md**](FUNCIONALIDADES.md): Especificación funcional de stickers y WhatsApp.
 * 🎨 [**DESIGN.md**](DESIGN.md): Guía de diseño visual Material 3 / Vaporwave.
 * 🤝 [**CONTRIBUTING.md**](CONTRIBUTING.md): Convenciones de código y colaboración.
