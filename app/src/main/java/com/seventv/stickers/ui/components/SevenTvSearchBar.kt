@@ -3,11 +3,14 @@ package com.seventv.stickers.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +71,8 @@ fun SevenTvSearchBar(
     onFilterSelected: (String) -> Unit,
     onPasteUrl: () -> Unit,
     modifier: Modifier = Modifier,
-    filters: List<String> = SevenTvSearchBarDefaults.filters
+    filters: List<String> = SevenTvSearchBarDefaults.filters,
+    showFilters: Boolean = true
 ) {
     Column(
         modifier = modifier.fillMaxWidth()
@@ -146,38 +148,61 @@ fun SevenTvSearchBar(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        if (showFilters) {
+            Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            filters.forEach { filter ->
-                val isSelected = selectedFilter == filter
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { onFilterSelected(filter) },
-                    label = {
-                        Text(
-                            text = filter,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isSelected) ElectricCyan else Color(0x35FFFFFF)
-                    ),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Color(0x3501CDFE),
-                        selectedLabelColor = ElectricCyan,
-                        containerColor = GlassSurfaceDark,
-                        labelColor = DarkOnSurfaceVariant
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                filters.forEach { filter ->
+                    CompactFilterPill(
+                        selected = selectedFilter == filter,
+                        onClick = { onFilterSelected(filter) },
+                        label = filter,
+                        accentColor = ElectricCyan
                     )
-                )
+                }
             }
+        }
+    }
+}
+
+/**
+ * Compact glassmorphic filter pill without Material3's 48dp minimum touch padding
+ * so multi-row filter strips stay sleek and preserve grid viewport height.
+ */
+@Composable
+fun CompactFilterPill(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) accentColor.copy(alpha = 0.22f) else GlassSurfaceDark,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) accentColor else Color(0x35FFFFFF)
+        ),
+        modifier = modifier.heightIn(min = 32.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) accentColor else DarkOnSurfaceVariant,
+                maxLines = 1
+            )
         }
     }
 }

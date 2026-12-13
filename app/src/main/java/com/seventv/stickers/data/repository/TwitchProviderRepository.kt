@@ -35,7 +35,8 @@ class TwitchProviderRepository(
     override suspend fun searchEmotes(
         query: String,
         page: Int,
-        limit: Int
+        limit: Int,
+        category: String?
     ): StickerResult<List<UnifiedEmote>> = withContext(dispatcher) {
         val trimmed = query.trim()
         val safeLimit = limit.coerceAtLeast(1)

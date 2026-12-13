@@ -39,7 +39,8 @@ class BttvProviderRepository(
     override suspend fun searchEmotes(
         query: String,
         page: Int,
-        limit: Int
+        limit: Int,
+        category: String?
     ): StickerResult<List<UnifiedEmote>> = withContext(dispatcher) {
         val trimmed = query.trim()
         val safeLimit = limit.coerceIn(1, 100)
@@ -47,8 +48,15 @@ class BttvProviderRepository(
         val queryOffset = offset.takeIf { it > 0 }
 
         if (trimmed.isBlank()) {
+            val useTop = category.equals("TOP", ignoreCase = true)
             return@withContext safeApiCall(
-                call = { bttvApi.getTrendingEmotes(offset = queryOffset, limit = safeLimit) },
+                call = {
+                    if (useTop) {
+                        bttvApi.getTopEmotes(offset = queryOffset, limit = safeLimit)
+                    } else {
+                        bttvApi.getTrendingEmotes(offset = queryOffset, limit = safeLimit)
+                    }
+                },
                 transform = { list -> list.map { BttvMapper.toDomain(it) } }
             )
         }

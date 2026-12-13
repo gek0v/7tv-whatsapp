@@ -25,7 +25,8 @@ class FfzProviderRepository(
     override suspend fun searchEmotes(
         query: String,
         page: Int,
-        limit: Int
+        limit: Int,
+        category: String?
     ): StickerResult<List<UnifiedEmote>> = withContext(dispatcher) {
         val safePerPage = limit.coerceIn(1, 50)
         val safePage = page.coerceAtLeast(1)

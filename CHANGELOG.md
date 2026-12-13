@@ -2,6 +2,15 @@
 
 All notable changes to **7TV Stickers for WhatsApp** are documented in this file.
 
+## [v1.5.2] - 2026-12-13
+
+### Fixed & Improved
+- **Explore Trending vs. Top Category Propagation:**
+  - Propagated `category` (`TRENDING_DAY` / `TOP`) across `ExploreViewModel`, `AggregatedEmoteCatalogRepository`, `DefaultAggregatedEmoteCatalogRepository` (with category-aware `SearchCacheKey`), and `EmoteProviderRepository` implementations so **Trending** and **Top** return distinct results and caches.
+  - Updated `SevenTvProviderRepository` to forward the requested category instead of hardcoding `TRENDING_DAY`, and wired `BttvApi` / `BttvProviderRepository` to query `3/emotes/shared/top` for `TOP` vs. `3/emotes/shared/trending` for `TRENDING_DAY`.
+- **Compact Explore Filter Bar:**
+  - Replaced three tall Material 3 `FilterChip` rows with two sleek `CompactFilterPill` rows (`32 dp` height), combining category + type filters on row 1 and keeping provider pills on row 2 without layout jumps during loading.
+
 ## [v1.5.1] - 2026-12-13
 
 ### Changed

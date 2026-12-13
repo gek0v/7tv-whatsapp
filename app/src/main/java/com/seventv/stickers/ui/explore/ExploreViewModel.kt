@@ -113,7 +113,8 @@ class ExploreViewModel(
                     query = "",
                     page = 1,
                     limit = 50,
-                    targetProviders = targetProviders
+                    targetProviders = targetProviders,
+                    category = category.apiValue
                 ).collect { result ->
                     when (result) {
                         is StickerResult.Success -> {
@@ -326,8 +327,9 @@ class ExploreViewModel(
         if (prefetchJob?.isActive == true) return
         val nextPage = currentState.currentPage + 1
         val query = currentState.query.trim()
+        val category = if (query.isBlank()) currentState.selectedCategory.apiValue else null
         prefetchJob = viewModelScope.launch {
-            repo.prefetchSearchPage(query = query, page = nextPage, limit = 50)
+            repo.prefetchSearchPage(query = query, page = nextPage, limit = 50, category = category)
         }
     }
 
@@ -348,11 +350,13 @@ class ExploreViewModel(
 
             if (useAggregated) {
                 val targetProviders = currentState.activeProviderFilter.provider?.let { setOf(it) }
+                val category = if (query.isBlank()) currentState.selectedCategory.apiValue else null
                 val result = aggregatedRepository.searchAllProvidersProgressive(
                     query = query,
                     page = nextPage,
                     limit = 50,
-                    targetProviders = targetProviders
+                    targetProviders = targetProviders,
+                    category = category
                 ).last()
                 when (result) {
                     is StickerResult.Success -> {

@@ -12,16 +12,18 @@ interface AggregatedEmoteCatalogRepository {
     suspend fun searchAllProviders(
         query: String,
         page: Int = 1,
-        limit: Int = 100
+        limit: Int = 100,
+        category: String? = null
     ): StickerResult<Map<EmoteProvider, List<UnifiedEmote>>>
 
     fun searchAllProvidersProgressive(
         query: String,
         page: Int = 1,
         limit: Int = 100,
-        targetProviders: Set<EmoteProvider>? = null
+        targetProviders: Set<EmoteProvider>? = null,
+        category: String? = null
     ): Flow<StickerResult<Map<EmoteProvider, List<UnifiedEmote>>>> = flow {
-        val res = searchAllProviders(query, page, limit)
+        val res = searchAllProviders(query, page, limit, category)
         if (targetProviders.isNullOrEmpty() || res !is StickerResult.Success) {
             emit(res)
         } else {
@@ -32,7 +34,8 @@ interface AggregatedEmoteCatalogRepository {
     suspend fun prefetchSearchPage(
         query: String,
         page: Int,
-        limit: Int = 100
+        limit: Int = 100,
+        category: String? = null
     ) {
         // Default no-op for test doubles
     }

@@ -16,10 +16,11 @@ class SevenTvProviderRepository(
     override suspend fun searchEmotes(
         query: String,
         page: Int,
-        limit: Int
+        limit: Int,
+        category: String?
     ): StickerResult<List<UnifiedEmote>> {
-        val category = if (query.isBlank()) "TRENDING_DAY" else null
-        return when (val result = sevenTvRepository.searchEmotes(query, page, limit, category)) {
+        val resolvedCategory = if (query.isBlank()) (category ?: "TRENDING_DAY") else null
+        return when (val result = sevenTvRepository.searchEmotes(query, page, limit, resolvedCategory)) {
             is StickerResult.Success -> StickerResult.Success(result.data.map { it.toUnifiedEmote() })
             is StickerResult.Failure -> result
         }

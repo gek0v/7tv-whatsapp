@@ -125,6 +125,16 @@ class MultiProviderRepositoryTest {
         mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("[]"))
         api.getTrendingEmotes(offset = 0, limit = 50)
         assertEquals("/3/emotes/shared/trending?limit=50", mockWebServer.takeRequest().path)
+
+        // Category TOP uses shared/top endpoint
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """[{"emote":{"id":"top1","code":"monkaS","imageType":"png","animated":false},"total":999}]"""
+            )
+        )
+        val topRes = repo.searchEmotes("", page = 1, limit = 50, category = "TOP")
+        assertEquals(listOf("monkaS"), (topRes as StickerResult.Success).data.map { it.name })
+        assertEquals("/3/emotes/shared/top?limit=50", mockWebServer.takeRequest().path)
     }
 
     @Test

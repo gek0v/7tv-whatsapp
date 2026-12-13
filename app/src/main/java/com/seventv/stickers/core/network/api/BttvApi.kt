@@ -23,6 +23,12 @@ interface BttvApi {
         @Query("limit") limit: Int = 50
     ): Response<List<BttvTrendingEmoteDto>>
 
+    @GET("3/emotes/shared/top")
+    suspend fun getTopEmotes(
+        @Query("offset") offset: Int? = null,
+        @Query("limit") limit: Int = 50
+    ): Response<List<BttvTrendingEmoteDto>>
+
     @GET("3/emotes/shared/search")
     suspend fun searchEmotes(
         @Query("query") query: String,

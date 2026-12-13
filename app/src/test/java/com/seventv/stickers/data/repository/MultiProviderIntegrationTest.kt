@@ -277,6 +277,37 @@ class MultiProviderIntegrationTest {
     }
 
     @Test
+    fun exploreViewModel_switchesBetweenTrendingAndTopDistinctResultsWithAggregatedRepo() = runTest(testDispatcher) {
+        val fakeAggregated = FakeAggregatedRepo().apply {
+            searchByCategory = { category ->
+                when (category) {
+                    "TOP" -> StickerResult.Success(
+                        mapOf(EmoteProvider.SEVENTV to listOf(unified("t1", "GIGACHAD", EmoteProvider.SEVENTV)))
+                    )
+                    else -> StickerResult.Success(
+                        mapOf(EmoteProvider.SEVENTV to listOf(unified("tr1", "WAJAJA", EmoteProvider.SEVENTV)))
+                    )
+                }
+            }
+        }
+
+        val vm = ExploreViewModel(
+            sevenTvRepository = DummySevenTvRepo(),
+            stickerPackRepository = DummyPackRepo(),
+            aggregatedRepository = fakeAggregated
+        )
+
+        vm.loadCategoryEmotes(ExploreCategory.TRENDING)
+        runCurrent()
+        assertEquals(listOf("WAJAJA"), vm.uiState.value.filteredEmotes.map { it.name })
+
+        vm.onCategorySelected(ExploreCategory.TOP)
+        runCurrent()
+        assertEquals(listOf("GIGACHAD"), vm.uiState.value.filteredEmotes.map { it.name })
+        assertEquals(listOf("TRENDING_DAY", "TOP"), fakeAggregated.lastCategories)
+    }
+
+    @Test
     fun emoteCardDefaults_exposesDistinctBadgesAndColorsPerProvider() {
         assertEquals("7TV", EmoteCardDefaults.providerBadgeText(EmoteProvider.SEVENTV))
         assertEquals("BTTV", EmoteCardDefaults.providerBadgeText(EmoteProvider.BETTERTTV))
@@ -315,14 +346,20 @@ class MultiProviderIntegrationTest {
     private class FakeAggregatedRepo : AggregatedEmoteCatalogRepository {
         var searchResult: StickerResult<Map<EmoteProvider, List<UnifiedEmote>>> =
             StickerResult.Success(emptyMap())
+        var searchByCategory: ((String?) -> StickerResult<Map<EmoteProvider, List<UnifiedEmote>>>)? = null
+        val lastCategories = mutableListOf<String?>()
         var channelResult: StickerResult<UnifiedChannelResult> =
             StickerResult.Success(UnifiedChannelResult("Test", null, emptyMap(), 0))
 
         override suspend fun searchAllProviders(
             query: String,
             page: Int,
-            limit: Int
-        ): StickerResult<Map<EmoteProvider, List<UnifiedEmote>>> = searchResult
+            limit: Int,
+            category: String?
+        ): StickerResult<Map<EmoteProvider, List<UnifiedEmote>>> {
+            lastCategories.add(category)
+            return searchByCategory?.invoke(category) ?: searchResult
+        }
 
         override suspend fun getUnifiedChannelEmotes(twitchChannel: String): StickerResult<UnifiedChannelResult> =
             channelResult

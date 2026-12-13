@@ -78,16 +78,17 @@ import com.seventv.stickers.ui.components.SevenTvSearchBarDefaults
 import com.seventv.stickers.ui.components.UpdateNotificationBanner
 import kotlinx.coroutines.launch
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.Color
 import com.seventv.stickers.ui.channel.ChannelProviderFilter
+import com.seventv.stickers.ui.components.CompactFilterPill
 import com.seventv.stickers.ui.components.EmoteCardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.layout.statusBars
 
 @Composable
@@ -107,6 +108,7 @@ fun ExploreScreen(
     var showDraftSheet by remember { mutableStateOf(false) }
     var previewEmote by remember { mutableStateOf<SevenTvEmote?>(null) }
     var isSharingSticker by remember { mutableStateOf(false) }
+    var hasSeenMultiProvider by remember { mutableStateOf(false) }
     val externalPeekController = LocalEmotePeekController.current
     val localPeekState = rememberEmotePeekState()
     val peekState = externalPeekController ?: localPeekState
@@ -185,6 +187,19 @@ fun ExploreScreen(
         }
     }
 
+    LaunchedEffect(uiState.selectedCategory) {
+        if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
+            gridState.scrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(uiState.searchResults) {
+        val success = uiState.searchResults as? SearchResultsState.Success
+        if (success != null && success.emotesByProvider.size > 1) {
+            hasSeenMultiProvider = true
+        }
+    }
+
     LaunchedEffect(uiState.packCreationState) {
         when (val state = uiState.packCreationState) {
             is PackCreationState.Success -> {
@@ -249,16 +264,16 @@ fun ExploreScreen(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 if (updateManager != null) {
                     UpdateNotificationBanner(
                         updateManager = updateManager,
-                        modifier = Modifier.padding(bottom = 12.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
 
-                // M3 Expressive SearchBar with filter chips
+                // M3 Expressive SearchBar with compact filter rows below
                 val allLabel = stringResource(R.string.filter_all)
                 val animatedLabel = stringResource(R.string.filter_animated)
                 val staticLabel = stringResource(R.string.filter_static)
@@ -287,92 +302,81 @@ fun ExploreScreen(
                             viewModel.onQueryChanged(directId ?: clip)
                         }
                     },
-                    filters = listOf(allLabel, animatedLabel, staticLabel)
+                    filters = listOf(allLabel, animatedLabel, staticLabel),
+                    showFilters = false
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Category selector chips (Trending & Top) - shown when browsing without text query
-                if (uiState.query.isBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val isTrending = uiState.selectedCategory == ExploreCategory.TRENDING
-                        FilterChip(
-                            selected = isTrending,
+                // Compact Row 1: Category (Trending / Top when query is blank) + Type (All / Animated / Static)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (uiState.query.isBlank()) {
+                        CompactFilterPill(
+                            selected = uiState.selectedCategory == ExploreCategory.TRENDING,
                             onClick = { viewModel.onCategorySelected(ExploreCategory.TRENDING) },
-                            label = { Text(stringResource(R.string.explore_category_trending)) },
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isTrending) com.seventv.stickers.ui.theme.NeonFuchsia else androidx.compose.ui.graphics.Color(0x35FFFFFF)
-                            ),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = androidx.compose.ui.graphics.Color(0x35FF71CE),
-                                selectedLabelColor = com.seventv.stickers.ui.theme.NeonFuchsia,
-                                containerColor = com.seventv.stickers.ui.theme.GlassSurfaceDark,
-                                labelColor = com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
-                            )
+                            label = stringResource(R.string.explore_category_trending),
+                            accentColor = NeonFuchsia
                         )
-                        val isTop = uiState.selectedCategory == ExploreCategory.TOP
-                        FilterChip(
-                            selected = isTop,
+                        CompactFilterPill(
+                            selected = uiState.selectedCategory == ExploreCategory.TOP,
                             onClick = { viewModel.onCategorySelected(ExploreCategory.TOP) },
-                            label = { Text(stringResource(R.string.explore_category_top)) },
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isTop) com.seventv.stickers.ui.theme.SunsetYellow else androidx.compose.ui.graphics.Color(0x35FFFFFF)
-                            ),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = androidx.compose.ui.graphics.Color(0x35FFFB96),
-                                selectedLabelColor = com.seventv.stickers.ui.theme.SunsetYellow,
-                                containerColor = com.seventv.stickers.ui.theme.GlassSurfaceDark,
-                                labelColor = com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
-                            )
+                            label = stringResource(R.string.explore_category_top),
+                            accentColor = SunsetYellow
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 2.dp)
+                                .width(1.dp)
+                                .height(18.dp)
+                                .background(Color(0x30FFFFFF))
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    listOf(
+                        EmoteFilter.ALL to allLabel,
+                        EmoteFilter.ANIMATED to animatedLabel,
+                        EmoteFilter.STATIC to staticLabel
+                    ).forEach { (filter, label) ->
+                        CompactFilterPill(
+                            selected = uiState.activeFilter == filter,
+                            onClick = { viewModel.onFilterSelected(filter) },
+                            label = label,
+                            accentColor = ElectricCyan
+                        )
+                    }
                 }
 
-                // Provider filter chips (Todos, 7TV, BetterTTV, FrankerFaceZ, Twitch)
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Compact Row 2: Provider filter pills (Todos, 7TV, BetterTTV, FrankerFaceZ, Twitch)
                 val successResults = uiState.searchResults as? SearchResultsState.Success
-                if (successResults != null && (successResults.emotesByProvider.size > 1 || uiState.activeProviderFilter != ChannelProviderFilter.ALL)) {
+                val showProviderRow = (successResults != null &&
+                    (successResults.emotesByProvider.size > 1 || uiState.activeProviderFilter != ChannelProviderFilter.ALL)) ||
+                    (hasSeenMultiProvider && uiState.searchResults !is SearchResultsState.Idle)
+                if (showProviderRow) {
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(ChannelProviderFilter.entries) { filter ->
                             val isSelected = uiState.activeProviderFilter == filter
                             val badgeColor = filter.provider?.let { EmoteCardDefaults.providerColor(it) }
-                                ?: com.seventv.stickers.ui.theme.ElectricCyan
-                            FilterChip(
+                                ?: ElectricCyan
+                            CompactFilterPill(
                                 selected = isSelected,
                                 onClick = { viewModel.onProviderFilterSelected(filter) },
-                                label = {
-                                    Text(
-                                        filter.displayNameRes?.let { stringResource(it) } ?: filter.displayName
-                                    )
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) badgeColor else Color(0x35FFFFFF)
-                                ),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = badgeColor.copy(alpha = 0.25f),
-                                    selectedLabelColor = badgeColor,
-                                    containerColor = com.seventv.stickers.ui.theme.GlassSurfaceDark,
-                                    labelColor = com.seventv.stickers.ui.theme.DarkOnSurfaceVariant
-                                )
+                                label = filter.displayNameRes?.let { stringResource(it) } ?: filter.displayName,
+                                accentColor = badgeColor
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
 
                 // Results / Content View

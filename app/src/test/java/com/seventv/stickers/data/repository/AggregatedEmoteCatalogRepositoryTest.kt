@@ -249,6 +249,36 @@ class AggregatedEmoteCatalogRepositoryTest {
     }
 
     @Test
+    fun searchAllProviders_cachesTrendingAndTopCategoriesSeparately() = runTest(testDispatcher) {
+        val capturedCategories = mutableListOf<String?>()
+        val sevenTv = FakeProviderRepo(EmoteProvider.SEVENTV).apply {
+            searchByCategory = { category ->
+                capturedCategories.add(category)
+                when (category) {
+                    "TOP" -> StickerResult.Success(listOf(sampleEmote("top1", "GIGACHAD", EmoteProvider.SEVENTV)))
+                    else -> StickerResult.Success(listOf(sampleEmote("tr1", "WAJAJA", EmoteProvider.SEVENTV)))
+                }
+            }
+        }
+
+        val aggregated = DefaultAggregatedEmoteCatalogRepository(
+            providers = listOf(sevenTv),
+            dispatcher = testDispatcher
+        )
+
+        val trending1 = (aggregated.searchAllProviders("", page = 1, limit = 50, category = "TRENDING_DAY") as StickerResult.Success).data
+        val top1 = (aggregated.searchAllProviders("", page = 1, limit = 50, category = "TOP") as StickerResult.Success).data
+        val trendingCached = (aggregated.searchAllProviders("", page = 1, limit = 50, category = "TRENDING_DAY") as StickerResult.Success).data
+        val topCached = (aggregated.searchAllProviders("", page = 1, limit = 50, category = "TOP") as StickerResult.Success).data
+
+        assertEquals(listOf("WAJAJA"), trending1[EmoteProvider.SEVENTV]?.map { it.name })
+        assertEquals(listOf("GIGACHAD"), top1[EmoteProvider.SEVENTV]?.map { it.name })
+        assertEquals(listOf("WAJAJA"), trendingCached[EmoteProvider.SEVENTV]?.map { it.name })
+        assertEquals(listOf("GIGACHAD"), topCached[EmoteProvider.SEVENTV]?.map { it.name })
+        assertEquals(listOf("TRENDING_DAY", "TOP"), capturedCategories)
+    }
+
+    @Test
     fun getUnifiedChannelEmotesProgressive_neverUsesEmoteAuthorAsChannelNameWhenBttvOrFfzEmitBeforeSevenTv() =
         runTest(testDispatcher) {
             val bttv = FakeProviderRepo(EmoteProvider.BETTERTTV).apply {
@@ -371,14 +401,20 @@ class AggregatedEmoteCatalogRepositoryTest {
         override val provider: EmoteProvider
     ) : EmoteProviderRepository {
         var searchResult: suspend () -> StickerResult<List<UnifiedEmote>> = { StickerResult.Success(emptyList()) }
+        var searchByCategory: (suspend (String?) -> StickerResult<List<UnifiedEmote>>)? = null
         var channelResult: suspend () -> StickerResult<List<UnifiedEmote>> = { StickerResult.Success(emptyList()) }
         var downloadResult: suspend (UnifiedEmote) -> StickerResult<DownloadedEmoteAsset> = {
             StickerResult.Failure(StickerError.ResourceNotFound)
         }
         var downloadCalls = 0
 
-        override suspend fun searchEmotes(query: String, page: Int, limit: Int): StickerResult<List<UnifiedEmote>> {
-            return searchResult()
+        override suspend fun searchEmotes(
+            query: String,
+            page: Int,
+            limit: Int,
+            category: String?
+        ): StickerResult<List<UnifiedEmote>> {
+            return searchByCategory?.invoke(category) ?: searchResult()
         }
 
         override suspend fun getChannelEmotes(channelQuery: String): StickerResult<List<UnifiedEmote>> {

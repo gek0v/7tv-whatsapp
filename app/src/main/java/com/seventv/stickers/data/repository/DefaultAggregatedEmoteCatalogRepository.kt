@@ -36,8 +36,29 @@ class DefaultAggregatedEmoteCatalogRepository(
     private data class SearchCacheKey(
         val query: String,
         val page: Int,
-        val limit: Int
+        val limit: Int,
+        val category: String?
     )
+
+    private fun buildSearchCacheKey(
+        query: String,
+        page: Int,
+        limit: Int,
+        category: String?
+    ): SearchCacheKey {
+        val normalizedQuery = query.trim().lowercase()
+        val normalizedCategory = if (normalizedQuery.isEmpty()) {
+            category?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+        return SearchCacheKey(
+            query = normalizedQuery,
+            page = page,
+            limit = limit,
+            category = normalizedCategory
+        )
+    }
 
     private val searchCache = TtlLruCache<SearchCacheKey, Map<EmoteProvider, List<UnifiedEmote>>>(
         maxEntries = 64,
@@ -54,13 +75,14 @@ class DefaultAggregatedEmoteCatalogRepository(
     override suspend fun searchAllProviders(
         query: String,
         page: Int,
-        limit: Int
+        limit: Int,
+        category: String?
     ): StickerResult<Map<EmoteProvider, List<UnifiedEmote>>> = withContext(dispatcher) {
         if (providers.isEmpty()) {
             return@withContext StickerResult.Failure(StickerError.ResourceNotFound)
         }
 
-        val cacheKey = SearchCacheKey(query = query.trim().lowercase(), page = page, limit = limit)
+        val cacheKey = buildSearchCacheKey(query = query, page = page, limit = limit, category = category)
         searchCache.get(cacheKey)?.let { cached ->
             return@withContext StickerResult.Success(cached)
         }
@@ -69,7 +91,7 @@ class DefaultAggregatedEmoteCatalogRepository(
             providers.map { repo ->
                 async(dispatcher) {
                     val res = executeWithTimeout {
-                        repo.searchEmotes(query = query, page = page, limit = limit)
+                        repo.searchEmotes(query = query, page = page, limit = limit, category = category)
                     }
                     repo.provider to res
                 }
@@ -98,7 +120,8 @@ class DefaultAggregatedEmoteCatalogRepository(
         query: String,
         page: Int,
         limit: Int,
-        targetProviders: Set<EmoteProvider>?
+        targetProviders: Set<EmoteProvider>?,
+        category: String?
     ): Flow<StickerResult<Map<EmoteProvider, List<UnifiedEmote>>>> = channelFlow {
         val selectedRepos = if (targetProviders.isNullOrEmpty()) {
             providers
@@ -111,7 +134,7 @@ class DefaultAggregatedEmoteCatalogRepository(
             return@channelFlow
         }
 
-        val cacheKey = SearchCacheKey(query = query.trim().lowercase(), page = page, limit = limit)
+        val cacheKey = buildSearchCacheKey(query = query, page = page, limit = limit, category = category)
         searchCache.get(cacheKey)?.let { cached ->
             val filtered = if (targetProviders.isNullOrEmpty()) {
                 cached
@@ -132,7 +155,7 @@ class DefaultAggregatedEmoteCatalogRepository(
         val jobs = selectedRepos.map { repo ->
             launch(dispatcher) {
                 val res = executeWithTimeout {
-                    repo.searchEmotes(query = query, page = page, limit = limit)
+                    repo.searchEmotes(query = query, page = page, limit = limit, category = category)
                 }
                 val snapshotToEmit: Map<EmoteProvider, List<UnifiedEmote>>? = synchronized(lock) {
                     when (res) {
@@ -183,11 +206,12 @@ class DefaultAggregatedEmoteCatalogRepository(
     override suspend fun prefetchSearchPage(
         query: String,
         page: Int,
-        limit: Int
+        limit: Int,
+        category: String?
     ) {
-        val cacheKey = SearchCacheKey(query = query.trim().lowercase(), page = page, limit = limit)
+        val cacheKey = buildSearchCacheKey(query = query, page = page, limit = limit, category = category)
         if (searchCache.get(cacheKey) != null) return
-        searchAllProviders(query = query, page = page, limit = limit)
+        searchAllProviders(query = query, page = page, limit = limit, category = category)
     }
 
     override suspend fun getUnifiedChannelEmotes(
