@@ -28,6 +28,7 @@ object WhatsAppConstants {
     const val STICKER_FILE_NAME_IN_QUERY = "sticker_file_name"
     const val STICKER_FILE_EMOJI_IN_QUERY = "sticker_emoji"
     const val STICKER_FILE_ACCESSIBILITY_TEXT_IN_QUERY = "sticker_accessibility_text"
+    const val STICKER_SOUND_FILE_NAME_IN_QUERY = "sticker_sound_file_name"
 
     // WhatsApp Whitelist Provider constants
     const val WHITELIST_AUTHORITY = "com.whatsapp.provider.sticker_whitelist_check"

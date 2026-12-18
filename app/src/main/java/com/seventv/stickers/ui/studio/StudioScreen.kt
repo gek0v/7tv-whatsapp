@@ -1,11 +1,13 @@
 package com.seventv.stickers.ui.studio
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.MediaPlayer
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -31,10 +33,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,9 +50,11 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.filled.Pause
@@ -55,7 +62,9 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -65,6 +74,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -102,6 +113,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.seventv.stickers.R
 import com.seventv.stickers.core.domain.manager.StickerShareManager
+import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.media.sound.AndroidVideoFrameExtractor
 import com.seventv.stickers.core.media.sound.SoundStickerSpecs
 import com.seventv.stickers.core.media.sound.StudioCanvasBackground
@@ -120,7 +132,9 @@ import com.seventv.stickers.ui.theme.NeonFuchsia
 import com.seventv.stickers.ui.theme.RetroViolet
 import com.seventv.stickers.ui.theme.SunsetYellow
 import com.seventv.stickers.ui.theme.WhatsAppGlow
+import com.seventv.stickers.whatsapp.StickerContentProvider
 import com.seventv.stickers.whatsapp.WhatsAppConstants
+import com.seventv.stickers.whatsapp.WhatsAppIntentHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -131,10 +145,29 @@ import java.util.Locale
 fun StudioScreen(
     viewModel: StudioViewModel,
     shareManager: StickerShareManager,
+    onOpenPackDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    var pendingSyncPackId by remember { mutableStateOf<String?>(null) }
+    var syncErrorDetail by remember { mutableStateOf<String?>(null) }
+
+    val addToWhatsAppLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val packId = pendingSyncPackId
+        pendingSyncPackId = null
+        val err = result.data?.getStringExtra("validation_error")
+        Log.d("StickerStudio", "ENABLE_STICKER_PACK resultCode=${result.resultCode}, validation_error=$err")
+        if (!err.isNullOrBlank()) {
+            syncErrorDetail = err
+            Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+        } else if (result.resultCode == Activity.RESULT_OK && packId != null) {
+            syncErrorDetail = null
+            viewModel.markPackSynced(packId)
+        }
+    }
 
     // Gallery visual picker (photo, GIF, WebP, MP4/WebM video)
     val pickVisualLauncher = rememberLauncherForActivityResult(
@@ -619,12 +652,172 @@ fun StudioScreen(
             }
         }
 
-        // Step 3: Export to MP4 + WhatsApp Import Guide
+        // Step 3: Add to Existing Pack or Export MP4
         StudioSectionCard(
             stepNumber = "3",
             title = stringResource(R.string.studio_step_export_title),
             accent = WhatsAppGlow
         ) {
+            when (val packSave = state.packSaveState) {
+                is StudioPackSaveState.Saving -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = packSave.statusMessage.asString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ElectricCyan
+                        )
+                        LinearProgressIndicator(
+                            progress = { packSave.progress.coerceIn(0f, 1f) },
+                            color = ElectricCyan,
+                            trackColor = DarkSurfaceContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                is StudioPackSaveState.Success -> {
+                    val savedPack = packSave.pack
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = ElectricCyan.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.5f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ElectricCyan)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.studio_pack_saved_title, savedPack.name),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ElectricCyan
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.studio_pack_saved_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = DarkOnSurfaceVariant
+                            )
+                            if (!syncErrorDetail.isNullOrBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = ErrorNeonRed.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, ErrorNeonRed.copy(alpha = 0.55f))
+                                ) {
+                                    Text(
+                                        text = syncErrorDetail!!,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ErrorNeonRed,
+                                        modifier = Modifier.padding(10.dp)
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (savedPack.stickers.size >= 3) {
+                                    Button(
+                                        onClick = {
+                                            if (WhatsAppIntentHelper.isWhatsAppInstalled(context)) {
+                                                syncErrorDetail = null
+                                                pendingSyncPackId = savedPack.identifier
+                                                val intent = WhatsAppIntentHelper.createAddPackIntent(
+                                                    authority = StickerContentProvider.AUTHORITY,
+                                                    packIdentifier = savedPack.identifier,
+                                                    packName = savedPack.name,
+                                                    context = context
+                                                )
+                                                addToWhatsAppLauncher.launch(intent)
+                                            } else {
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.studio_whatsapp_not_installed),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = WhatsAppGlow,
+                                            contentColor = DarkBackground
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.studio_pack_sync_whatsapp),
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = { onOpenPackDetail(savedPack.identifier) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, ElectricCyan),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ElectricCyan),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.CollectionsBookmark, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.studio_pack_view_pack),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    AddToPackCtaButton(
+                        enabled = state.canAddToPack,
+                        onClick = { viewModel.onOpenPackPicker() }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                is StudioPackSaveState.Error -> {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = ErrorNeonRed.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, ErrorNeonRed.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = packSave.message.asString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DarkOnSurface,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    AddToPackCtaButton(
+                        enabled = state.canAddToPack,
+                        onClick = { viewModel.onOpenPackPicker() }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                StudioPackSaveState.Idle -> {
+                    AddToPackCtaButton(
+                        enabled = state.canAddToPack,
+                        onClick = { viewModel.onOpenPackPicker() }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+            }
+
             when (val exp = state.exportState) {
                 is StudioExportState.Processing -> {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -822,6 +1015,18 @@ fun StudioScreen(
             onQueryChange = { viewModel.onEmoteSearchQueryChanged(it) },
             onSelectEmote = { viewModel.onSelectEmoteVisual(it) },
             onDismiss = { viewModel.onDismissEmotePicker() }
+        )
+    }
+
+    if (state.isPackPickerOpen) {
+        StudioSelectPackDialog(
+            packs = state.availablePacks,
+            isVisualAnimated = state.isVisualAnimated,
+            initialStickerName = state.visualDisplayName.orEmpty(),
+            onSelectPack = { pack, name ->
+                viewModel.onAddSoundStickerToPack(pack, name)
+            },
+            onDismiss = { viewModel.onDismissPackPicker() }
         )
     }
 }
@@ -1287,6 +1492,219 @@ private fun AudioTrimmerPanel(
             }
         }
     }
+}
+
+@Composable
+private fun AddToPackCtaButton(
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ElectricCyan,
+            contentColor = DarkBackground,
+            disabledContainerColor = DarkSurfaceContainer,
+            disabledContentColor = DarkOnSurfaceVariant.copy(alpha = 0.5f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+    ) {
+        Icon(Icons.Default.CollectionsBookmark, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.studio_add_to_pack_cta),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+@Composable
+private fun StudioSelectPackDialog(
+    packs: List<StickerPack>,
+    isVisualAnimated: Boolean,
+    initialStickerName: String,
+    onSelectPack: (StickerPack, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var stickerName by remember(initialStickerName) { mutableStateOf(initialStickerName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF18102C),
+        title = {
+            Text(
+                text = stringResource(R.string.studio_pack_picker_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = DarkOnSurface,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = stickerName,
+                    onValueChange = { stickerName = it.take(128) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.studio_pack_picker_name_label)) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ElectricCyan,
+                        unfocusedBorderColor = GlassBorder,
+                        focusedLabelColor = ElectricCyan,
+                        unfocusedLabelColor = DarkOnSurfaceVariant,
+                        focusedTextColor = DarkOnSurface,
+                        unfocusedTextColor = DarkOnSurface
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (packs.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = DarkOnSurfaceVariant,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.studio_pack_picker_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DarkOnSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(packs, key = { it.identifier }) { pack ->
+                            val isCompatible = StudioPackCompatibility.isCompatible(pack, isVisualAnimated)
+                            val reasonText = when {
+                                pack.stickers.size >= StudioPackCompatibility.MAX_PACK_STICKERS ->
+                                    stringResource(R.string.studio_pack_picker_full)
+                                !pack.isAnimated && isVisualAnimated ->
+                                    stringResource(R.string.studio_pack_picker_incompatible_static)
+                                pack.isAnimated && !isVisualAnimated ->
+                                    stringResource(R.string.studio_pack_picker_static_to_anim_hint)
+                                else -> null
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = DarkSurfaceContainer,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isCompatible) ElectricCyan.copy(alpha = 0.35f) else GlassBorder
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .then(
+                                        if (isCompatible) {
+                                            Modifier.clickable { onSelectPack(pack, stickerName) }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = DarkBackground,
+                                        modifier = Modifier.size(44.dp)
+                                    ) {
+                                        val trayFile = File(pack.trayImagePath)
+                                        if (trayFile.exists()) {
+                                            AsyncImage(
+                                                model = ImageRequest.Builder(context)
+                                                    .data(trayFile)
+                                                    .size(96, 96)
+                                                    .crossfade(true)
+                                                    .build(),
+                                                contentDescription = pack.name,
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(4.dp)
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Star,
+                                                contentDescription = null,
+                                                tint = SunsetYellow,
+                                                modifier = Modifier.padding(10.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(start = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = pack.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isCompatible) DarkOnSurface else DarkOnSurface.copy(alpha = 0.45f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.draft_counter_format,
+                                                pack.stickers.size,
+                                                StudioPackCompatibility.MAX_PACK_STICKERS
+                                            ) + " · " + stringResource(
+                                                if (pack.isAnimated) R.string.common_animated else R.string.common_static
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isCompatible) ElectricCyan else DarkOnSurfaceVariant.copy(alpha = 0.6f)
+                                        )
+                                        if (reasonText != null) {
+                                            Text(
+                                                text = reasonText,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (isCompatible) SunsetYellow else ErrorNeonRed
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel), color = DarkOnSurfaceVariant)
+            }
+        }
+    )
 }
 
 @Composable

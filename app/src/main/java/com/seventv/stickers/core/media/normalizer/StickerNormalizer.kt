@@ -12,6 +12,9 @@ interface StickerNormalizer {
      */
     fun normalizeToStickerCanvas(source: Bitmap): Bitmap
 
+    fun normalizeToStickerCanvas(source: Bitmap, cropToFill: Boolean): Bitmap =
+        normalizeToStickerCanvas(source)
+
     /**
      * Normalizes the given [source] bitmap into a 96x96 ARGB_8888 tray icon canvas,
      * maintaining aspect ratio within the 94x94 usable area and centering it with transparent padding.

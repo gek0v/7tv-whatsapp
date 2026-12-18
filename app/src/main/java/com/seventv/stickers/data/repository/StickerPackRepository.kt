@@ -3,6 +3,7 @@
 import android.content.Context
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.domain.model.StickerPack
+import com.seventv.stickers.core.network.model.EmoteProvider
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import kotlinx.coroutines.flow.Flow
 
@@ -23,6 +24,18 @@ interface StickerPackRepository {
     suspend fun mergePacks(sourcePackIdentifiers: List<String>, basePackName: String): StickerResult<List<StickerPack>>
     suspend fun deleteStickerFromPack(packIdentifier: String, stickerId: String): StickerResult<Unit>
     suspend fun addEmotesToPack(packIdentifier: String, emotes: List<SevenTvEmote>): StickerResult<Unit>
+    suspend fun addCustomStickerToPack(
+        packIdentifier: String,
+        emoteId: String,
+        emoteName: String,
+        webpBytes: ByteArray,
+        soundBytes: ByteArray?,
+        soundExtension: String = "m4a",
+        emojis: List<String> = listOf("🔊"),
+        provider: EmoteProvider = EmoteProvider.SEVENTV
+    ): StickerResult<Unit> = StickerResult.Success(Unit)
+    suspend fun removeSoundFromSticker(packIdentifier: String, stickerId: String): StickerResult<Unit> =
+        StickerResult.Success(Unit)
     suspend fun updateStickerEmojis(stickerId: String, emojis: List<String>): StickerResult<Unit>
     suspend fun reorderStickers(packIdentifier: String, orderedStickerIds: List<String>): StickerResult<Unit>
     suspend fun setStickerAsTrayIcon(packIdentifier: String, stickerId: String): StickerResult<Unit>

@@ -57,3 +57,9 @@ target_link_libraries(
     jnigraphics
     log
 )
+
+target_link_options(
+    seven_tv_webp
+    PRIVATE
+    "-Wl,-z,max-page-size=16384"
+)

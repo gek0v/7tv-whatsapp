@@ -276,7 +276,8 @@ fun AppNavigation(
                         emoteDownloader = container.emoteDownloader,
                         audioInspector = container.audioInspector,
                         voiceRecorder = container.voiceRecorderManager,
-                        soundStickerExporter = container.soundStickerExporter
+                        soundStickerExporter = container.soundStickerExporter,
+                        stickerPackRepository = container.stickerPackRepository
                     )
                 )
                 val pendingVisual by container.pendingStudioVisual.collectAsState()
@@ -287,7 +288,10 @@ fun AppNavigation(
                 }
                 StudioScreen(
                     viewModel = studioViewModel,
-                    shareManager = container.stickerShareManager
+                    shareManager = container.stickerShareManager,
+                    onOpenPackDetail = { packId ->
+                        navController.navigate(Screen.PackDetail.createRoute(packId))
+                    }
                 )
             }
 

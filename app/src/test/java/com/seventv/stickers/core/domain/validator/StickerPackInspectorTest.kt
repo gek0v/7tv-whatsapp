@@ -411,4 +411,116 @@ class StickerPackInspectorTest {
         assertTrue(issue != null)
         assertTrue(issue!!.reason.contains("emoji", ignoreCase = true))
     }
+
+    @Test
+    fun soundStickerOver256KbOrWithEditListReportsIssueAndValidM4aPasses() {
+        val tray = tempFolder.newFile("tray_ok.png").apply { writeBytes(ByteArray(1024)) }
+        val validM4a = tempFolder.newFile("valid.m4a").apply {
+            // ftyp + mdat without edts
+            val out = ByteArrayOutputStream()
+            out.write(byteArrayOf(0, 0, 0, 12))
+            out.write("ftypM4A ".toByteArray(Charsets.US_ASCII))
+            out.write(byteArrayOf(0, 0, 0, 16))
+            out.write("mdat".toByteArray(Charsets.US_ASCII))
+            out.write(ByteArray(8))
+            writeBytes(out.toByteArray())
+        }
+        val oversizedSound = tempFolder.newFile("heavy.m4a").apply {
+            writeBytes(ByteArray(260 * 1024))
+        }
+        val edtsSound = tempFolder.newFile("edts.m4a").apply {
+            val edts = byteArrayOf(0, 0, 0, 12) + "edts".toByteArray(Charsets.US_ASCII) + ByteArray(4)
+            val trak = byteArrayOf(0, 0, 0, (8 + edts.size).toByte()) + "trak".toByteArray(Charsets.US_ASCII) + edts
+            val moov = byteArrayOf(0, 0, 0, (8 + trak.size).toByte()) + "moov".toByteArray(Charsets.US_ASCII) + trak
+            val ftyp = byteArrayOf(0, 0, 0, 12) + "ftypM4A ".toByteArray(Charsets.US_ASCII)
+            writeBytes(ftyp + moov)
+        }
+
+        val pack = StickerPack(
+            identifier = "sound-pack",
+            name = "Sound Pack",
+            publisher = "Test",
+            trayImagePath = tray.absolutePath,
+            isAnimated = false,
+            stickers = listOf(
+                PackSticker(
+                    id = "s-ok",
+                    packIdentifier = "sound-pack",
+                    emoteId = "e1",
+                    emoteName = "OkSound",
+                    filePath = createStickerFile("s1.webp", createWebpBytes(false)).absolutePath,
+                    emojis = listOf("🔊"),
+                    soundFilePath = validM4a.absolutePath
+                ),
+                PackSticker(
+                    id = "s-big",
+                    packIdentifier = "sound-pack",
+                    emoteId = "e2",
+                    emoteName = "HeavySound",
+                    filePath = createStickerFile("s2.webp", createWebpBytes(false)).absolutePath,
+                    emojis = listOf("🔊"),
+                    soundFilePath = oversizedSound.absolutePath
+                ),
+                PackSticker(
+                    id = "s-edts",
+                    packIdentifier = "sound-pack",
+                    emoteId = "e3",
+                    emoteName = "EdtsSound",
+                    filePath = createStickerFile("s3.webp", createWebpBytes(false)).absolutePath,
+                    emojis = listOf("🔊"),
+                    soundFilePath = edtsSound.absolutePath
+                )
+            )
+        )
+
+        val report = StickerPackInspector.inspect(pack)
+        assertFalse(report.isValid)
+        assertEquals(2, report.issues.size)
+        assertTrue(report.issues.none { it.stickerId == "s-ok" })
+        assertTrue(report.issues.any { it.stickerId == "s-big" && it.reason.contains("256 KB") })
+        assertTrue(report.issues.any { it.stickerId == "s-edts" && it.reason.contains("edit list", ignoreCase = true) })
+    }
+
+    @Test
+    fun soundStickerOverTenSecondsReportsIssue() {
+        val tray = tempFolder.newFile("tray_dur.png").apply { writeBytes(ByteArray(1024)) }
+        val mvhdPayload = ByteArray(24).apply {
+            this[14] = 0x27
+            this[15] = 0x10 // timescale 10000
+            this[17] = 0x01
+            this[18] = 0x87.toByte()
+            this[19] = 0xD6.toByte() // 100310 => 10031 ms
+        }
+        val mvhd = byteArrayOf(0, 0, 0, (8 + mvhdPayload.size).toByte()) + "mvhd".toByteArray(Charsets.US_ASCII) + mvhdPayload
+        val moov = byteArrayOf(0, 0, 0, (8 + mvhd.size).toByte()) + "moov".toByteArray(Charsets.US_ASCII) + mvhd
+        val ftyp = byteArrayOf(0, 0, 0, 12) + "ftypM4A ".toByteArray(Charsets.US_ASCII)
+        val longSound = tempFolder.newFile("too_long.m4a").apply { writeBytes(ftyp + moov) }
+
+        val pack = StickerPack(
+            identifier = "sound-dur-pack",
+            name = "Sound Dur Pack",
+            publisher = "Test",
+            trayImagePath = tray.absolutePath,
+            isAnimated = false,
+            stickers = listOf(
+                PackSticker(
+                    id = "s-long",
+                    packIdentifier = "sound-dur-pack",
+                    emoteId = "e1",
+                    emoteName = "LongSound",
+                    filePath = createStickerFile("s1.webp", createWebpBytes(false)).absolutePath,
+                    emojis = listOf("🔊"),
+                    soundFilePath = longSound.absolutePath
+                ),
+                PackSticker("2", "sound-dur-pack", "e2", "S2", createStickerFile("s2.webp", createWebpBytes(false)).absolutePath, listOf("😀")),
+                PackSticker("3", "sound-dur-pack", "e3", "S3", createStickerFile("s3.webp", createWebpBytes(false)).absolutePath, listOf("😀"))
+            )
+        )
+
+        val report = StickerPackInspector.inspect(pack)
+        assertFalse(report.isValid)
+        assertEquals(1, report.issues.size)
+        assertEquals("s-long", report.issues.first().stickerId)
+        assertTrue(report.issues.first().reason.contains("10s limit", ignoreCase = true))
+    }
 }

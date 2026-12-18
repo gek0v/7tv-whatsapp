@@ -4,6 +4,7 @@ import com.seventv.stickers.R
 import com.seventv.stickers.core.common.text.UiText
 import com.seventv.stickers.core.domain.model.PackSticker
 import com.seventv.stickers.core.domain.model.StickerPack
+import com.seventv.stickers.core.media.sound.Mp4EditListStripper
 import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -31,6 +32,8 @@ data class StickerPackInspectionReport(
 object StickerPackInspector {
     const val MAX_STATIC_BYTES = 100 * 1024L
     const val MAX_ANIMATED_BYTES = 500 * 1024L
+    const val MAX_SOUND_BYTES = 256 * 1024L
+    const val MAX_SOUND_DURATION_MS = 10_000L
     const val MIN_FRAME_DURATION_MS = 8
     const val MAX_TOTAL_DURATION_MS = 3000
     const val MAX_TRAY_BYTES = 50 * 1024L
@@ -258,6 +261,13 @@ object StickerPackInspector {
                     continue
                 }
             }
+
+            // Optional WhatsApp sound validation (<= 256 KB, .m4a without edts or .opus)
+            val soundIssue = validateStickerSound(sticker, baseDir)
+            if (soundIssue != null) {
+                issues.add(soundIssue)
+                continue
+            }
         }
 
         return StickerPackInspectionReport(
@@ -266,6 +276,72 @@ object StickerPackInspector {
             packIssues = packIssues,
             packIssueTexts = packIssueTexts
         )
+    }
+
+    private fun validateStickerSound(sticker: PackSticker, baseDir: File?): StickerIssue? {
+        val rawSoundPath = sticker.soundFilePath ?: return null
+        if (rawSoundPath.isBlank()) return null
+
+        val soundFile = resolveFile(rawSoundPath, baseDir)
+        if (!soundFile.exists()) {
+            return StickerIssue(
+                stickerId = sticker.id,
+                emoteName = sticker.emoteName,
+                reason = "Sound file does not exist in local storage.",
+                technicalDetails = "Path: ${soundFile.absolutePath}",
+                reasonUiText = UiText.StringResource(R.string.inspector_sticker_sound_missing)
+            )
+        }
+        val length = soundFile.length()
+        if (length == 0L) {
+            return StickerIssue(
+                stickerId = sticker.id,
+                emoteName = sticker.emoteName,
+                reason = "Sound file is empty (0 bytes).",
+                reasonUiText = UiText.StringResource(R.string.inspector_sticker_sound_empty)
+            )
+        }
+        val lowerName = soundFile.name.lowercase()
+        if (!lowerName.endsWith(".m4a") && !lowerName.endsWith(".opus")) {
+            return StickerIssue(
+                stickerId = sticker.id,
+                emoteName = sticker.emoteName,
+                reason = "Sound file must be .opus or .m4a.",
+                reasonUiText = UiText.StringResource(R.string.inspector_sticker_sound_bad_ext)
+            )
+        }
+        if (length > MAX_SOUND_BYTES) {
+            val sizeKb = length / 1024
+            return StickerIssue(
+                stickerId = sticker.id,
+                emoteName = sticker.emoteName,
+                reason = "Sound exceeds WhatsApp's 256 KB limit (${sizeKb} KB > 256 KB).",
+                reasonUiText = UiText.StringResource(R.string.inspector_sticker_sound_too_large, sizeKb)
+            )
+        }
+        if (lowerName.endsWith(".m4a")) {
+            val bytes = runCatching { soundFile.readBytes() }.getOrNull()
+            if (bytes != null) {
+                if (Mp4EditListStripper.hasEditList(bytes)) {
+                    return StickerIssue(
+                        stickerId = sticker.id,
+                        emoteName = sticker.emoteName,
+                        reason = "M4A sound contains an edit list (edts) unsupported by WhatsApp.",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_sound_has_edit_list)
+                    )
+                }
+                val durationMs = Mp4EditListStripper.readDurationMs(bytes)
+                if (durationMs > MAX_SOUND_DURATION_MS) {
+                    return StickerIssue(
+                        stickerId = sticker.id,
+                        emoteName = sticker.emoteName,
+                        reason = "Sound exceeds WhatsApp's 10s limit ($durationMs ms > 10,000 ms).",
+                        reasonUiText = UiText.StringResource(R.string.inspector_sticker_sound_too_long, durationMs)
+                    )
+                }
+            }
+        }
+        return null
     }
 
     private fun resolveFile(filePath: String, baseDir: File?): File {

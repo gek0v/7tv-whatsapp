@@ -30,5 +30,6 @@ data class StickerEntity(
     val emojis: List<String>,
     val fileLength: Long,
     val sortOrder: Int,
-    val provider: String = "SEVENTV"
+    val provider: String = "SEVENTV",
+    val soundRelativePath: String? = null
 )

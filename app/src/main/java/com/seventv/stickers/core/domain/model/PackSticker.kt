@@ -13,5 +13,8 @@ data class PackSticker(
     val emojis: List<String> = listOf("💬"),
     val fileLength: Long = 0L,
     val sortOrder: Int = 0,
-    val provider: EmoteProvider = EmoteProvider.SEVENTV
-)
+    val provider: EmoteProvider = EmoteProvider.SEVENTV,
+    val soundFilePath: String? = null
+) {
+    val hasSound: Boolean get() = !soundFilePath.isNullOrBlank()
+}

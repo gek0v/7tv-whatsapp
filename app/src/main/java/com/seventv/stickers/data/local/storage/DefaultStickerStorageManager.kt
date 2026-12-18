@@ -18,7 +18,9 @@ class DefaultStickerStorageManager(
         const val STICKER_PACKS_DIR_NAME = "sticker_packs"
         const val TRAY_ICON_FILE_NAME = "tray_icon.png"
         const val STICKER_FILE_PREFIX = "sticker_"
+        const val STICKER_SOUND_SUFFIX = "_sound"
         const val WEBP_EXTENSION = ".webp"
+        private val SUPPORTED_SOUND_EXTENSIONS = listOf("m4a", "opus")
     }
 
     override fun getPackDirectory(packIdentifier: String): File {
@@ -32,6 +34,20 @@ class DefaultStickerStorageManager(
     ): File = withContext(dispatcher) {
         val packDir = getPackDirectory(packIdentifier)
         val fileName = "${STICKER_FILE_PREFIX}${stickerId}${WEBP_EXTENSION}"
+        val targetFile = File(packDir, fileName)
+        writeAtomically(packDir, fileName, targetFile, bytes)
+    }
+
+    override suspend fun saveStickerSoundFile(
+        packIdentifier: String,
+        stickerId: String,
+        extension: String,
+        bytes: ByteArray
+    ): File = withContext(dispatcher) {
+        val cleanExt = extension.lowercase().trimStart('.')
+        require(cleanExt in SUPPORTED_SOUND_EXTENSIONS) { "Unsupported sound extension: $extension" }
+        val packDir = getPackDirectory(packIdentifier)
+        val fileName = "${STICKER_FILE_PREFIX}${stickerId}${STICKER_SOUND_SUFFIX}.$cleanExt"
         val targetFile = File(packDir, fileName)
         writeAtomically(packDir, fileName, targetFile, bytes)
     }
@@ -103,11 +119,27 @@ class DefaultStickerStorageManager(
     ): Boolean = withContext(dispatcher) {
         val packDir = getPackDirectory(packIdentifier)
         val file = File(packDir, "${STICKER_FILE_PREFIX}${stickerId}${WEBP_EXTENSION}")
-        if (file.exists()) {
-            file.delete()
-        } else {
-            false
+        val deletedSticker = if (file.exists()) file.delete() else false
+        deleteSoundFilesInternal(packDir, stickerId)
+        deletedSticker
+    }
+
+    override suspend fun deleteStickerSoundFiles(
+        packIdentifier: String,
+        stickerId: String
+    ): Boolean = withContext(dispatcher) {
+        deleteSoundFilesInternal(getPackDirectory(packIdentifier), stickerId)
+    }
+
+    private fun deleteSoundFilesInternal(packDir: File, stickerId: String): Boolean {
+        var deletedAny = false
+        for (ext in SUPPORTED_SOUND_EXTENSIONS) {
+            val soundFile = File(packDir, "${STICKER_FILE_PREFIX}${stickerId}${STICKER_SOUND_SUFFIX}.$ext")
+            if (soundFile.exists() && soundFile.delete()) {
+                deletedAny = true
+            }
         }
+        return deletedAny
     }
 
     override fun getAbsoluteFile(relativePath: String): File {

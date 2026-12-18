@@ -95,8 +95,15 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         AndroidVoiceRecorderManager(context)
     }
 
+    private val mediaPipeline by lazy {
+        DefaultStickerMediaPipeline()
+    }
+
     override val soundStickerExporter: SoundStickerExporter by lazy {
-        DefaultSoundStickerExporter(context)
+        DefaultSoundStickerExporter(
+            context = context,
+            mediaPipeline = mediaPipeline
+        )
     }
 
     override val pendingStudioVisual: MutableStateFlow<StudioVisualSelection?> = MutableStateFlow(null)
@@ -135,10 +142,6 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             sevenTvRepository = sevenTvRepository,
             downloader = emoteDownloader
         )
-    }
-
-    private val mediaPipeline by lazy {
-        DefaultStickerMediaPipeline()
     }
 
     private val emoteStickerBridge by lazy {

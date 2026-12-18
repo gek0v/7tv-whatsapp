@@ -9,6 +9,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.domain.model.PackSticker
+import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.media.model.AnimationFrame
 import com.seventv.stickers.core.media.sound.AudioInspector
 import com.seventv.stickers.core.media.sound.AudioTrackInfo
@@ -25,8 +27,10 @@ import com.seventv.stickers.core.network.model.EmoteProvider
 import com.seventv.stickers.core.network.model.SevenTvEmote
 import com.seventv.stickers.core.network.model.SevenTvEmoteSet
 import com.seventv.stickers.data.repository.SevenTvRepository
+import com.seventv.stickers.data.repository.StickerPackRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -278,6 +282,72 @@ class StudioViewModelTest {
         assertTrue(state.audio is StudioAudioSelection.None)
     }
 
+    @Test
+    fun addSoundStickerToExistingPackSavesWebpAndM4aToRepository() = runTest(testDispatcher) {
+        val targetPack = StickerPack(
+            identifier = "pack-anim-1",
+            name = "Twitch Bangers",
+            publisher = "7TV",
+            trayImagePath = "/tmp/tray.png",
+            isAnimated = true,
+            stickers = listOf(
+                PackSticker("1", "pack-anim-1", "e1", "S1", "/tmp/s1.webp"),
+                PackSticker("2", "pack-anim-1", "e2", "S2", "/tmp/s2.webp"),
+                PackSticker("3", "pack-anim-1", "e3", "S3", "/tmp/s3.webp")
+            )
+        )
+        val fakePackRepo = FakeStudioPackRepository(listOf(targetPack))
+        val vm = StudioViewModel(
+            context = context,
+            sevenTvRepository = fakeSevenTvRepo,
+            audioInspector = fakeAudioInspector,
+            voiceRecorder = fakeVoiceRecorder,
+            soundStickerExporter = fakeExporter,
+            stickerPackRepository = fakePackRepo,
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.availablePacks.size)
+
+        vm.onSelectEmoteVisual(sampleEmote("peepoClap", isAnimated = false))
+        vm.onImportAudioUri(Uri.parse("content://audio/clap.mp3"))
+        advanceUntilIdle()
+        vm.onTrimRangeChanged(500L, 3_500L)
+
+        vm.onAddSoundStickerToPack(targetPack, customName = "ClapSound")
+        advanceUntilIdle()
+
+        val saveState = vm.uiState.value.packSaveState
+        assertTrue("Expected Success, got $saveState", saveState is StudioPackSaveState.Success)
+        assertEquals("pack-anim-1", fakePackRepo.lastPackId)
+        assertEquals("ClapSound", fakePackRepo.lastEmoteName)
+        assertEquals("m4a", fakePackRepo.lastSoundExt)
+        assertTrue((fakePackRepo.lastSoundBytes?.size ?: 0) > 0)
+        assertTrue(fakeExporter.lastPackTargetAnimated == true)
+        assertEquals(500L, fakeExporter.lastPackTrimStartMs)
+        assertEquals(3_500L, fakeExporter.lastPackTrimEndMs)
+    }
+
+    @Test
+    fun packCompatibilityRulesRespectFormatAndMaxCapacity() {
+        val staticPack = StickerPack("s", "Static", "P", "", isAnimated = false)
+        val animPack = StickerPack("a", "Anim", "P", "", isAnimated = true)
+        val fullPack = StickerPack(
+            identifier = "full",
+            name = "Full",
+            publisher = "P",
+            trayImagePath = "",
+            isAnimated = true,
+            stickers = List(30) { PackSticker("$it", "full", "e$it", "E$it", "/tmp/$it.webp") }
+        )
+
+        assertTrue(StudioPackCompatibility.isCompatible(staticPack, isVisualAnimated = false))
+        assertTrue(StudioPackCompatibility.isCompatible(animPack, isVisualAnimated = false))
+        assertFalse(StudioPackCompatibility.isCompatible(staticPack, isVisualAnimated = true))
+        assertTrue(StudioPackCompatibility.isCompatible(animPack, isVisualAnimated = true))
+        assertFalse(StudioPackCompatibility.isCompatible(fullPack, isVisualAnimated = true))
+    }
+
     private fun sampleEmote(id: String, isAnimated: Boolean) = SevenTvEmote(
         id = id,
         name = id,
@@ -337,6 +407,9 @@ class StudioViewModelTest {
         var lastScaleMode: StudioScaleMode? = null
         var lastVideoUri: Uri? = null
         var lastVisualBytes: ByteArray = ByteArray(0)
+        var lastPackTrimStartMs: Long = -1L
+        var lastPackTrimEndMs: Long = -1L
+        var lastPackTargetAnimated: Boolean? = null
 
         override suspend fun exportMp4(
             visualBytes: ByteArray,
@@ -390,6 +463,80 @@ class StudioViewModelTest {
                 )
             )
         }
+
+        override suspend fun exportPackM4aSound(
+            audioUri: Uri,
+            trimStartMs: Long,
+            trimEndMs: Long
+        ): StickerResult<ByteArray> {
+            lastPackTrimStartMs = trimStartMs
+            lastPackTrimEndMs = trimEndMs
+            return StickerResult.Success(byteArrayOf(0x00, 0x00, 0x00, 0x0C, 0x66, 0x74, 0x79, 0x70, 0x4D, 0x34, 0x41, 0x20))
+        }
+
+        override suspend fun preparePackVisualWebp(
+            visualBytes: ByteArray,
+            videoUri: Uri?,
+            trimStartMs: Long,
+            trimEndMs: Long,
+            isVisualAnimated: Boolean,
+            targetAnimated: Boolean,
+            scaleMode: StudioScaleMode
+        ): StickerResult<ByteArray> {
+            lastPackTargetAnimated = targetAnimated
+            return StickerResult.Success(byteArrayOf(0x52, 0x49, 0x46, 0x46))
+        }
+    }
+
+    private class FakeStudioPackRepository(initialPacks: List<StickerPack>) : StickerPackRepository {
+        private val packsFlow = MutableStateFlow(initialPacks)
+        var lastPackId: String? = null
+        var lastEmoteName: String? = null
+        var lastSoundBytes: ByteArray? = null
+        var lastSoundExt: String? = null
+
+        override fun observeAllPacks(): Flow<List<StickerPack>> = packsFlow
+        override suspend fun getPack(identifier: String): StickerResult<StickerPack> {
+            val found = packsFlow.value.firstOrNull { it.identifier == identifier }
+            return if (found != null) StickerResult.Success(found) else StickerResult.Failure(StickerError.PackNotFound(identifier))
+        }
+        override suspend fun createPacksFromEmotes(
+            basePackName: String,
+            publisher: String,
+            emotes: List<SevenTvEmote>,
+            onProgress: ((Int, Int) -> Unit)?,
+            originSetId: String?,
+            originStreamerName: String?
+        ) = StickerResult.Success(emptyList<StickerPack>())
+        override suspend fun deletePack(identifier: String) = StickerResult.Success(Unit)
+        override suspend fun deletePacks(identifiers: List<String>) = StickerResult.Success(Unit)
+        override suspend fun renamePack(identifier: String, newName: String) = StickerResult.Success(Unit)
+        override suspend fun mergePacks(sourcePackIdentifiers: List<String>, basePackName: String) =
+            StickerResult.Success(emptyList<StickerPack>())
+        override suspend fun deleteStickerFromPack(packIdentifier: String, stickerId: String) = StickerResult.Success(Unit)
+        override suspend fun addEmotesToPack(packIdentifier: String, emotes: List<SevenTvEmote>) = StickerResult.Success(Unit)
+        override suspend fun addCustomStickerToPack(
+            packIdentifier: String,
+            emoteId: String,
+            emoteName: String,
+            webpBytes: ByteArray,
+            soundBytes: ByteArray?,
+            soundExtension: String,
+            emojis: List<String>,
+            provider: EmoteProvider
+        ): StickerResult<Unit> {
+            lastPackId = packIdentifier
+            lastEmoteName = emoteName
+            lastSoundBytes = soundBytes
+            lastSoundExt = soundExtension
+            return StickerResult.Success(Unit)
+        }
+        override suspend fun updateStickerEmojis(stickerId: String, emojis: List<String>) = StickerResult.Success(Unit)
+        override suspend fun reorderStickers(packIdentifier: String, orderedStickerIds: List<String>) = StickerResult.Success(Unit)
+        override suspend fun setStickerAsTrayIcon(packIdentifier: String, stickerId: String) = StickerResult.Success(Unit)
+        override suspend fun updatePackWhitelisted(identifier: String, isWhitelisted: Boolean) = StickerResult.Success(Unit)
+        override suspend fun syncWhitelistStatus(context: Context, packIdentifier: String) = StickerResult.Success(false)
+        override suspend fun checkForPackUpdates(packIdentifier: String) = StickerResult.Success(emptyList<SevenTvEmote>())
     }
 
     class FakeGalleryContentProvider : ContentProvider() {

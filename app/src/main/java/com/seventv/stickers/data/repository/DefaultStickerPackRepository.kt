@@ -454,6 +454,23 @@ class DefaultStickerPackRepository(
                                 firstSavedFile = savedFile
                             }
                             val relativePath = "sticker_packs/$newPackId/sticker_${newStickerId}.webp"
+                            var newSoundRelativePath: String? = null
+                            var newSoundFilePath: String? = null
+                            val srcSoundRel = sticker.soundRelativePath
+                            if (!srcSoundRel.isNullOrBlank()) {
+                                val srcSoundFile = storageManager.getAbsoluteFile(srcSoundRel)
+                                if (srcSoundFile.exists() && srcSoundFile.length() > 0L) {
+                                    val ext = srcSoundFile.extension.lowercase().ifBlank { "m4a" }
+                                    val savedSound = storageManager.saveStickerSoundFile(
+                                        packIdentifier = newPackId,
+                                        stickerId = newStickerId,
+                                        extension = ext,
+                                        bytes = srcSoundFile.readBytes()
+                                    )
+                                    newSoundRelativePath = "sticker_packs/$newPackId/${savedSound.name}"
+                                    newSoundFilePath = savedSound.absolutePath
+                                }
+                            }
                             val entity = StickerEntity(
                                 id = newStickerId,
                                 packIdentifier = newPackId,
@@ -463,7 +480,8 @@ class DefaultStickerPackRepository(
                                 emojis = sticker.emojis,
                                 fileLength = savedFile.length(),
                                 sortOrder = stickerIndex,
-                                provider = sticker.provider
+                                provider = sticker.provider,
+                                soundRelativePath = newSoundRelativePath
                             )
                             newPackStickerEntities.add(entity)
                             newPackStickers.add(
@@ -476,7 +494,8 @@ class DefaultStickerPackRepository(
                                     emojis = sticker.emojis,
                                     fileLength = savedFile.length(),
                                     sortOrder = stickerIndex,
-                                    provider = EmoteProvider.fromName(sticker.provider)
+                                    provider = EmoteProvider.fromName(sticker.provider),
+                                    soundFilePath = newSoundFilePath
                                 )
                             )
                         }
@@ -711,6 +730,96 @@ class DefaultStickerPackRepository(
                 if (e is CancellationException) throw e
                 StickerResult.Failure(StickerError.StorageIoError(e))
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StickerResult.Failure(StickerError.StorageIoError(e))
+        }
+    }
+
+    override suspend fun addCustomStickerToPack(
+        packIdentifier: String,
+        emoteId: String,
+        emoteName: String,
+        webpBytes: ByteArray,
+        soundBytes: ByteArray?,
+        soundExtension: String,
+        emojis: List<String>,
+        provider: EmoteProvider
+    ): StickerResult<Unit> = withContext(dispatcher) {
+        try {
+            if (webpBytes.isEmpty()) {
+                return@withContext StickerResult.Failure(StickerError.CorruptedSourceData)
+            }
+            val pack = stickerPackDao.getPackByIdentifier(packIdentifier)
+                ?: return@withContext StickerResult.Failure(StickerError.PackNotFound(packIdentifier))
+
+            val currentCount = pack.stickers.size
+            if (currentCount + 1 > 30) {
+                return@withContext StickerResult.Failure(StickerError.ExceedsPackLimit(currentCount + 1, 30))
+            }
+
+            val stickerId = UUID.randomUUID().toString()
+            val savedWebpFile = storageManager.saveStickerFile(
+                packIdentifier = packIdentifier,
+                stickerId = stickerId,
+                bytes = webpBytes
+            )
+            var savedSoundFile: File? = null
+            var soundRelativePath: String? = null
+            if (soundBytes != null && soundBytes.isNotEmpty()) {
+                val file = storageManager.saveStickerSoundFile(
+                    packIdentifier = packIdentifier,
+                    stickerId = stickerId,
+                    extension = soundExtension,
+                    bytes = soundBytes
+                )
+                savedSoundFile = file
+                soundRelativePath = "sticker_packs/$packIdentifier/${file.name}"
+            }
+
+            val validEmojis = emojis.map { it.trim() }.filter { it.isNotEmpty() }.take(3)
+                .ifEmpty { listOf("🔊") }
+            val nextSortOrder = (pack.stickers.maxOfOrNull { it.sortOrder } ?: -1) + 1
+            val entity = StickerEntity(
+                id = stickerId,
+                packIdentifier = packIdentifier,
+                emoteId = emoteId.ifBlank { stickerId },
+                emoteName = emoteName.trim().ifBlank { "Sound Sticker" }.take(128),
+                relativeFilePath = "sticker_packs/$packIdentifier/${savedWebpFile.name}",
+                emojis = validEmojis,
+                fileLength = savedWebpFile.length(),
+                sortOrder = nextSortOrder,
+                provider = provider.name,
+                soundRelativePath = soundRelativePath
+            )
+
+            val inserted = stickerPackDao.addStickersIfUnderLimit(packIdentifier, listOf(entity))
+            if (!inserted) {
+                savedWebpFile.delete()
+                savedSoundFile?.delete()
+                return@withContext StickerResult.Failure(StickerError.ExceedsPackLimit(currentCount + 1, 30))
+            }
+
+            notifyPackModified(packIdentifier)
+            StickerResult.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StickerResult.Failure(StickerError.StorageIoError(e))
+        }
+    }
+
+    override suspend fun removeSoundFromSticker(
+        packIdentifier: String,
+        stickerId: String
+    ): StickerResult<Unit> = withContext(dispatcher) {
+        try {
+            stickerDao.updateSoundRelativePath(stickerId, null)
+            storageManager.deleteStickerSoundFiles(packIdentifier, stickerId)
+            stickerPackDao.incrementImageDataVersion(packIdentifier)
+            notifyPackModified(packIdentifier)
+            StickerResult.Success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1023,7 +1132,10 @@ class DefaultStickerPackRepository(
                     emojis = entity.emojis,
                     fileLength = entity.fileLength,
                     sortOrder = entity.sortOrder,
-                    provider = EmoteProvider.fromName(entity.provider)
+                    provider = EmoteProvider.fromName(entity.provider),
+                    soundFilePath = entity.soundRelativePath
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { storageManager.getAbsoluteFile(it).absolutePath }
                 )
             },
             createdAt = packWithStickers.pack.createdAt,

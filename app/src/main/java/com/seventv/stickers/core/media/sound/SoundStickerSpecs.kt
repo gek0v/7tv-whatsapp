@@ -22,6 +22,15 @@ object SoundStickerSpecs {
     const val AUDIO_BITRATE = 128_000
     const val AUDIO_EDGE_FADE_MS = 8L
 
+    // Official WhatsApp Pack Sticker Sounds specification (Dec 2026)
+    const val PACK_SOUND_MAX_BYTES = 256 * 1024L
+    const val PACK_SOUND_MAX_DURATION_MS = 10_000L
+    // Cap target AAC trim slightly below 10s so 1024-sample AAC frame padding never exceeds 10,000 ms
+    const val PACK_SOUND_SAFE_MAX_DURATION_MS = 9_800L
+    const val PACK_SOUND_CHANNEL_COUNT = 1
+    const val PACK_SOUND_BITRATE = 64_000
+    const val PACK_SOUND_FALLBACK_BITRATE = 32_000
+
     const val MIN_CLIP_DURATION_MS = 1_000L
     const val MAX_STATIC_CLIP_DURATION_MS = 10_000L
     const val MAX_ANIMATED_CLIP_DURATION_MS = 5_000L
@@ -152,13 +161,35 @@ object SoundStickerSpecs {
         srcSampleRate: Int,
         srcChannels: Int,
         dstSampleRate: Int = AUDIO_SAMPLE_RATE
+    ): ShortArray = resamplePcm(
+        input = input,
+        inputCount = inputCount,
+        srcSampleRate = srcSampleRate,
+        srcChannels = srcChannels,
+        dstSampleRate = dstSampleRate,
+        dstChannels = 2
+    )
+
+    /**
+     * Resamples 16-bit interleaved PCM [input] from [srcSampleRate] / [srcChannels]
+     * to [dstSampleRate] / [dstChannels] (1 = mono downmix, 2 = stereo) using linear interpolation.
+     */
+    fun resamplePcm(
+        input: ShortArray,
+        inputCount: Int,
+        srcSampleRate: Int,
+        srcChannels: Int,
+        dstSampleRate: Int = AUDIO_SAMPLE_RATE,
+        dstChannels: Int = AUDIO_CHANNEL_COUNT
     ): ShortArray {
-        if (inputCount <= 0 || srcSampleRate <= 0 || srcChannels <= 0) return ShortArray(0)
+        if (inputCount <= 0 || srcSampleRate <= 0 || srcChannels <= 0 || dstChannels !in 1..2) {
+            return ShortArray(0)
+        }
         val srcFrames = inputCount / srcChannels
         if (srcFrames <= 0) return ShortArray(0)
 
         val dstFrames = ((srcFrames.toLong() * dstSampleRate) / srcSampleRate).toInt().coerceAtLeast(1)
-        val out = ShortArray(dstFrames * 2)
+        val out = ShortArray(dstFrames * dstChannels)
 
         val ratio = srcFrames.toDouble() / dstFrames.toDouble()
         for (df in 0 until dstFrames) {
@@ -171,23 +202,34 @@ object SoundStickerSpecs {
             val l1 = input[idx1 * srcChannels].toDouble()
             val left = (l0 + (l1 - l0) * frac).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
 
-            val right = if (srcChannels >= 2) {
-                val r0 = input[idx0 * srcChannels + 1].toDouble()
-                val r1 = input[idx1 * srcChannels + 1].toDouble()
-                (r0 + (r1 - r0) * frac).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            if (dstChannels == 1) {
+                val mono = if (srcChannels >= 2) {
+                    val r0 = input[idx0 * srcChannels + 1].toDouble()
+                    val r1 = input[idx1 * srcChannels + 1].toDouble()
+                    val right = (r0 + (r1 - r0) * frac).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    (left + right) / 2
+                } else {
+                    left
+                }
+                out[df] = mono.toShort()
             } else {
-                left
+                val right = if (srcChannels >= 2) {
+                    val r0 = input[idx0 * srcChannels + 1].toDouble()
+                    val r1 = input[idx1 * srcChannels + 1].toDouble()
+                    (r0 + (r1 - r0) * frac).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                } else {
+                    left
+                }
+                out[df * 2] = left.toShort()
+                out[df * 2 + 1] = right.toShort()
             }
-
-            out[df * 2] = left.toShort()
-            out[df * 2 + 1] = right.toShort()
         }
         return out
     }
 
     /**
      * Applies a linear fade-in (`0f..1f`) at the start and fade-out (`1f..0f`) at the end
-     * of a trimmed 16-bit stereo PCM stream in-place to avoid clicks/pops at cut boundaries.
+     * of a trimmed 16-bit PCM stream ([channels] = 1 or 2) in-place to avoid clicks/pops at cut boundaries.
      * For clips shorter than `2 * fadeDurationMs`, the fade length is clamped to half the
      * clip duration so fade-in and fade-out never overlap or invert.
      */
@@ -196,9 +238,10 @@ object SoundStickerSpecs {
         stereoFrameOffset: Long,
         totalTargetStereoFrames: Long,
         sampleRate: Int = AUDIO_SAMPLE_RATE,
-        fadeDurationMs: Long = AUDIO_EDGE_FADE_MS
+        fadeDurationMs: Long = AUDIO_EDGE_FADE_MS,
+        channels: Int = 2
     ) {
-        if (stereoSamples.size < 2 || totalTargetStereoFrames <= 0L || sampleRate <= 0 || fadeDurationMs <= 0L) {
+        if (channels !in 1..2 || stereoSamples.size < channels || totalTargetStereoFrames <= 0L || sampleRate <= 0 || fadeDurationMs <= 0L) {
             return
         }
 
@@ -207,7 +250,7 @@ object SoundStickerSpecs {
         if (fadeFrames <= 0L) return
 
         val fadeOutStart = totalTargetStereoFrames - fadeFrames
-        val frameCount = stereoSamples.size / 2
+        val frameCount = stereoSamples.size / channels
         for (i in 0 until frameCount) {
             val globalFrame = stereoFrameOffset + i
             if (globalFrame < 0L || globalFrame >= totalTargetStereoFrames) continue
@@ -219,16 +262,14 @@ object SoundStickerSpecs {
             }
 
             if (gain < 1f) {
-                val leftIdx = i * 2
-                val rightIdx = leftIdx + 1
-                stereoSamples[leftIdx] = (stereoSamples[leftIdx] * gain)
-                    .roundToInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                    .toShort()
-                stereoSamples[rightIdx] = (stereoSamples[rightIdx] * gain)
-                    .roundToInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                    .toShort()
+                val baseIdx = i * channels
+                for (ch in 0 until channels) {
+                    val idx = baseIdx + ch
+                    stereoSamples[idx] = (stereoSamples[idx] * gain)
+                        .roundToInt()
+                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        .toShort()
+                }
             }
         }
     }

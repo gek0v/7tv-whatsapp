@@ -13,10 +13,15 @@ import kotlin.math.roundToInt
 class CanvasStickerNormalizer : StickerNormalizer {
 
     override fun normalizeToStickerCanvas(source: Bitmap): Bitmap {
+        return normalizeToStickerCanvas(source, cropToFill = false)
+    }
+
+    override fun normalizeToStickerCanvas(source: Bitmap, cropToFill: Boolean): Bitmap {
         return normalize(
             source = source,
             canvasSize = StickerSpecs.STICKER_SIZE,
-            usableArea = StickerSpecs.USABLE_AREA
+            usableArea = StickerSpecs.USABLE_AREA,
+            cropToFill = cropToFill
         )
     }
 
@@ -24,14 +29,16 @@ class CanvasStickerNormalizer : StickerNormalizer {
         return normalize(
             source = source,
             canvasSize = StickerSpecs.TRAY_ICON_SIZE,
-            usableArea = StickerSpecs.TRAY_ICON_USABLE_AREA
+            usableArea = StickerSpecs.TRAY_ICON_USABLE_AREA,
+            cropToFill = false
         )
     }
 
     private fun normalize(
         source: Bitmap,
         canvasSize: Int,
-        usableArea: Int
+        usableArea: Int,
+        cropToFill: Boolean
     ): Bitmap {
         require(!source.isRecycled) { "Source bitmap must not be recycled" }
         require(source.width > 0 && source.height > 0) { "Source bitmap dimensions must be positive" }
@@ -40,10 +47,17 @@ class CanvasStickerNormalizer : StickerNormalizer {
         val canvas = Canvas(targetBitmap)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
-        val scale = minOf(
-            usableArea.toFloat() / source.width,
-            usableArea.toFloat() / source.height
-        )
+        val scale = if (cropToFill) {
+            maxOf(
+                canvasSize.toFloat() / source.width,
+                canvasSize.toFloat() / source.height
+            )
+        } else {
+            minOf(
+                usableArea.toFloat() / source.width,
+                usableArea.toFloat() / source.height
+            )
+        }
         val scaledWidth = (source.width * scale).roundToInt().coerceAtLeast(1)
         val scaledHeight = (source.height * scale).roundToInt().coerceAtLeast(1)
         val left = (canvasSize - scaledWidth) / 2f

@@ -463,4 +463,35 @@
     <string name="inspector_sticker_short_frame">Has frames shorter than 8 ms (%1$d ms). WhatsApp requires at least 8 ms per frame.</string>
     <string name="inspector_sticker_too_long">Total duration exceeds WhatsApp\'s maximum (%1$d ms &gt; 3,000 ms).</string>
     <string name="inspector_sticker_anim_in_static">Pack is static, but this sticker is animated (%1$d frames). WhatsApp rejects mixed packs.</string>
+    <string name="inspector_sticker_sound_missing">Sound file does not exist in local storage.</string>
+    <string name="inspector_sticker_sound_empty">Sound file is empty (0 bytes).</string>
+    <string name="inspector_sticker_sound_bad_ext">Sound file must be .opus or .m4a.</string>
+    <string name="inspector_sticker_sound_too_large">Sound exceeds WhatsApp\'s 256 KB limit (%1$d KB &gt; 256 KB).</string>
+    <string name="inspector_sticker_sound_has_edit_list">M4A sound contains an edit list (edts) unsupported by WhatsApp.</string>
+    <string name="inspector_sticker_sound_too_long">Sound exceeds WhatsApp\'s 10s limit (%1$d ms &gt; 10,000 ms).</string>
+
+    <!-- Studio Add to Pack & Sound Management -->
+    <string name="studio_add_to_pack_cta">Add to existing pack</string>
+    <string name="studio_pack_picker_title">Add Sound Sticker to Pack</string>
+    <string name="studio_pack_picker_name_label">Sticker name</string>
+    <string name="studio_pack_picker_static_to_anim_hint">Converts static visual for animated pack</string>
+    <string name="studio_pack_picker_incompatible_static">Incompatible (pack is static)</string>
+    <string name="studio_pack_picker_full">Pack full (30/30)</string>
+    <string name="studio_pack_picker_empty">No existing packs yet. Create a pack from Explore or Channels first.</string>
+    <string name="studio_pack_saving_visual">Preparing 512×512 WebP sticker…</string>
+    <string name="studio_pack_saving_audio">Encoding WhatsApp .m4a sound (≤ 256 KB)…</string>
+    <string name="studio_pack_saving_db">Saving sticker to pack…</string>
+    <string name="studio_pack_saved_title">Added to \'%1$s\'!</string>
+    <string name="studio_pack_saved_subtitle">Sync the pack with WhatsApp (v2.26.48.10+) to use this sound sticker in your chats.</string>
+    <string name="studio_pack_sync_whatsapp">Sync to WhatsApp</string>
+    <string name="studio_pack_view_pack">Open pack</string>
+    <string name="studio_pack_error_no_repo">Pack repository is unavailable.</string>
+    <string name="studio_pack_error_sound_too_large">Encoded sound exceeds WhatsApp\'s 256 KB limit. Try a slightly shorter clip.</string>
+    <string name="studio_pack_error_sound_invalid">Generated .m4a sound failed WhatsApp validation.</string>
+    <string name="inspector_sound_badge">Sound Sticker</string>
+    <string name="inspector_sound_play">Play sound</string>
+    <string name="inspector_sound_stop">Stop sound</string>
+    <string name="inspector_sound_remove">Remove sound</string>
+    <string name="pack_detail_sound_removed">Sound removed from sticker</string>
+    <string name="pack_detail_sound_badge_cd">Has sound</string>
 </resources>

@@ -1356,6 +1356,52 @@ class DefaultStickerPackRepositoryTest {
         assertEquals(2, packs.size)
     }
 
+    @Test
+    fun addCustomStickerToPackAndRemoveSoundUpdatesFilesAndVersion() = runTest(testDispatcher) {
+        val packId = "pack-sound-custom"
+        val packEntity = StickerPackEntity(
+            identifier = packId,
+            name = "Sound Pack",
+            publisher = "7TV",
+            trayImageRelativePath = "sticker_packs/$packId/tray_icon.png",
+            isAnimated = true,
+            isWhitelisted = true,
+            createdAt = 1000L,
+            imageDataVersion = 1,
+            lastSyncedVersion = 1
+        )
+        packDao.insertPack(packEntity)
+
+        val addResult = repository.addCustomStickerToPack(
+            packIdentifier = packId,
+            emoteId = "custom-1",
+            emoteName = "peepoScream",
+            webpBytes = byteArrayOf(0x52, 0x49, 0x46, 0x46),
+            soundBytes = byteArrayOf(0x00, 0x00, 0x00, 0x0C, 0x66, 0x74, 0x79, 0x70, 0x4D, 0x34, 0x41, 0x20),
+            soundExtension = "m4a",
+            emojis = listOf("😱", "🔊")
+        )
+        assertTrue("Expected Success, got $addResult", addResult is StickerResult.Success)
+
+        val packAfterAdd = (repository.getPack(packId) as StickerResult.Success).data
+        assertEquals(1, packAfterAdd.stickers.size)
+        assertEquals(2, packAfterAdd.imageDataVersion)
+        val addedSticker = packAfterAdd.stickers.first()
+        assertTrue(addedSticker.hasSound)
+        val soundFile = File(addedSticker.soundFilePath!!)
+        assertTrue(soundFile.exists())
+        assertTrue(soundFile.name.endsWith("_sound.m4a"))
+
+        val removeResult = repository.removeSoundFromSticker(packId, addedSticker.id)
+        assertTrue(removeResult is StickerResult.Success)
+
+        val packAfterRemove = (repository.getPack(packId) as StickerResult.Success).data
+        assertFalse(packAfterRemove.stickers.first().hasSound)
+        assertNull(packAfterRemove.stickers.first().soundFilePath)
+        assertFalse(soundFile.exists())
+        assertEquals(3, packAfterRemove.imageDataVersion)
+    }
+
     private class FakeSevenTvRepository : SevenTvRepository {
         var downloadHandler: (suspend (SevenTvEmote) -> StickerResult<DownloadedEmoteAsset>)? = null
         var emoteSetHandler: (suspend (String) -> StickerResult<SevenTvEmoteSet>)? = null

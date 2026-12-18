@@ -2,6 +2,7 @@ package com.seventv.stickers.ui.studio
 
 import android.net.Uri
 import com.seventv.stickers.core.common.text.UiText
+import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.media.sound.AudioTrackInfo
 import com.seventv.stickers.core.media.sound.SoundStickerExportResult
 import com.seventv.stickers.core.media.sound.SoundStickerSpecs
@@ -65,6 +66,29 @@ sealed interface StudioExportState {
     ) : StudioExportState
 }
 
+sealed interface StudioPackSaveState {
+    data object Idle : StudioPackSaveState
+    data class Saving(
+        val progress: Float,
+        val statusMessage: UiText
+    ) : StudioPackSaveState
+    data class Success(
+        val pack: StickerPack
+    ) : StudioPackSaveState
+    data class Error(
+        val message: UiText
+    ) : StudioPackSaveState
+}
+
+object StudioPackCompatibility {
+    const val MAX_PACK_STICKERS = 30
+
+    fun isCompatible(pack: StickerPack, isVisualAnimated: Boolean): Boolean {
+        if (pack.stickers.size >= MAX_PACK_STICKERS) return false
+        return pack.isAnimated || !isVisualAnimated
+    }
+}
+
 data class StudioUiState(
     val visual: StudioVisualSelection = StudioVisualSelection.None,
     val audio: StudioAudioSelection = StudioAudioSelection.None,
@@ -76,6 +100,9 @@ data class StudioUiState(
     val isLoadingAudio: Boolean = false,
     val audioError: UiText? = null,
     val exportState: StudioExportState = StudioExportState.Idle,
+    val packSaveState: StudioPackSaveState = StudioPackSaveState.Idle,
+    val availablePacks: List<StickerPack> = emptyList(),
+    val isPackPickerOpen: Boolean = false,
     val isEmotePickerOpen: Boolean = false,
     val emoteSearchQuery: String = "",
     val emotePickerResults: List<SevenTvEmote> = emptyList(),
@@ -104,5 +131,9 @@ data class StudioUiState(
         get() = visual !is StudioVisualSelection.None &&
             audio is StudioAudioSelection.Ready &&
             !recordingState.isRecording &&
-            exportState !is StudioExportState.Processing
+            exportState !is StudioExportState.Processing &&
+            packSaveState !is StudioPackSaveState.Saving
+
+    val canAddToPack: Boolean
+        get() = canGenerate
 }

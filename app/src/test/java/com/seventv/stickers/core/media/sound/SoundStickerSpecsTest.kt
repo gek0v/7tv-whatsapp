@@ -112,6 +112,35 @@ class SoundStickerSpecsTest {
     }
 
     @Test
+    fun resamplePcmToMonoDownmixesStereoAndAppliesMonoEdgeFade() {
+        val stereoInput = shortArrayOf(1000, 3000, 2000, 4000)
+        val monoOut = SoundStickerSpecs.resamplePcm(
+            input = stereoInput,
+            inputCount = stereoInput.size,
+            srcSampleRate = 44100,
+            srcChannels = 2,
+            dstSampleRate = 44100,
+            dstChannels = 1
+        )
+        assertEquals(2, monoOut.size)
+        assertEquals(2000.toShort(), monoOut[0])
+        assertEquals(3000.toShort(), monoOut[1])
+
+        val fadeSamples = ShortArray(20) { 10_000 }
+        SoundStickerSpecs.applyPcmEdgeFade(
+            stereoSamples = fadeSamples,
+            stereoFrameOffset = 0L,
+            totalTargetStereoFrames = 20L,
+            sampleRate = 1000,
+            fadeDurationMs = 4L,
+            channels = 1
+        )
+        assertEquals(0.toShort(), fadeSamples[0])
+        assertEquals(10_000.toShort(), fadeSamples[10])
+        assertEquals(0.toShort(), fadeSamples[19])
+    }
+
+    @Test
     fun applyPcmEdgeFadeFadesEdgesAndKeepsMiddleSamplesIntact() {
         assertEquals(8L, SoundStickerSpecs.AUDIO_EDGE_FADE_MS)
 

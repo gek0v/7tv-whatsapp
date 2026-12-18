@@ -53,6 +53,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -1011,6 +1012,15 @@ fun PackDetailScreen(
             },
             onCreateWithAudio = onCreateWithAudio?.let { cb ->
                 { cb(currentInspectedSticker, pack.isAnimated) }
+            },
+            onRemoveSound = if (currentInspectedSticker.hasSound) {
+                {
+                    val targetId = currentInspectedSticker.id
+                    inspectedSticker = currentInspectedSticker.copy(soundFilePath = null)
+                    viewModel.onRemoveStickerSound(pack.identifier, targetId)
+                }
+            } else {
+                null
             }
         )
     }
@@ -1690,6 +1700,25 @@ private fun PackStickerCell(
                     tint = ErrorNeonRed.copy(alpha = 0.85f),
                     modifier = Modifier.size(14.dp)
                 )
+            }
+
+            if (sticker.hasSound) {
+                Surface(
+                    shape = RoundedCornerShape(topStart = 8.dp, bottomEnd = 16.dp),
+                    color = Color(0xCC0F081D),
+                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.85f)),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = stringResource(R.string.pack_detail_sound_badge_cd),
+                        tint = ElectricCyan,
+                        modifier = Modifier
+                            .padding(horizontal = 5.dp, vertical = 3.dp)
+                            .size(12.dp)
+                    )
+                }
             }
         }
     }

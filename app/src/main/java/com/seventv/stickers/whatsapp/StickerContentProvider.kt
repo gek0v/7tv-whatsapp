@@ -9,6 +9,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.annotation.VisibleForTesting
+import com.seventv.stickers.core.media.sound.Mp4EditListStripper
 import com.seventv.stickers.data.local.AppDatabase
 import com.seventv.stickers.data.local.storage.DefaultStickerStorageManager
 import com.seventv.stickers.data.local.storage.StickerStorageManager
@@ -44,8 +45,11 @@ class StickerContentProvider : ContentProvider() {
         private val STICKER_COLUMNS = arrayOf(
             WhatsAppConstants.STICKER_FILE_NAME_IN_QUERY,
             WhatsAppConstants.STICKER_FILE_EMOJI_IN_QUERY,
-            WhatsAppConstants.STICKER_FILE_ACCESSIBILITY_TEXT_IN_QUERY
+            WhatsAppConstants.STICKER_FILE_ACCESSIBILITY_TEXT_IN_QUERY,
+            WhatsAppConstants.STICKER_SOUND_FILE_NAME_IN_QUERY
         )
+
+        private const val MAX_SOUND_ASSET_BYTES = 256 * 1024L
 
         private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, "metadata", METADATA_CODE)
@@ -158,7 +162,6 @@ class StickerContentProvider : ContentProvider() {
                 if (pack != null) {
                     val packDir = storageManager.getPackDirectory(packId)
                     val sortedStickers = pack.stickers.sortedBy { it.sortOrder }
-                    val validStickers = mutableListOf<Triple<String, String, String>>()
                     for (sticker in sortedStickers) {
                         val fileName = File(sticker.relativeFilePath).name
                         val stickerFile = File(packDir, fileName)
@@ -173,10 +176,8 @@ class StickerContentProvider : ContentProvider() {
                         }
                         val maxA11y = if (pack.pack.isAnimated) 255 else 125
                         val a11yText = sticker.emoteName.take(maxA11y)
-                        validStickers.add(Triple(fileName, emojisString, a11yText))
-                    }
-                    for ((fileName, emojis, a11y) in validStickers) {
-                        c.addRow(arrayOf(fileName, emojis, a11y))
+                        val soundFileName = resolveValidSoundFileName(packDir, sticker.soundRelativePath)
+                        c.addRow(arrayOf(fileName, emojisString, a11yText, soundFileName))
                     }
                 }
                 c
@@ -187,17 +188,50 @@ class StickerContentProvider : ContentProvider() {
         return cursor
     }
 
+    private fun resolveValidSoundFileName(packDir: File, soundRelativePath: String?): String? {
+        if (soundRelativePath.isNullOrBlank()) return null
+        val soundName = File(soundRelativePath).name
+        val lower = soundName.lowercase()
+        if (soundName.length > 128 || (!lower.endsWith(".m4a") && !lower.endsWith(".opus"))) {
+            return null
+        }
+        val soundFile = File(packDir, soundName)
+        if (!soundFile.exists() || soundFile.length() <= 0L || soundFile.length() > MAX_SOUND_ASSET_BYTES) {
+            return null
+        }
+        return soundName
+    }
+
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         ensureInitialized()
         val file = resolveAssetFile(uri, mode)
+        normalizeM4aIfNeeded(file)
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
         ensureInitialized()
         val file = resolveAssetFile(uri, mode)
+        normalizeM4aIfNeeded(file)
         val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         return AssetFileDescriptor(pfd, 0, file.length())
+    }
+
+    private fun normalizeM4aIfNeeded(file: File) {
+        if (!file.name.endsWith(".m4a", ignoreCase = true) || file.length() > MAX_SOUND_ASSET_BYTES) return
+        runCatching {
+            val bytes = file.readBytes()
+            if (!Mp4EditListStripper.needsWhatsAppM4aNormalization(bytes)) return
+            val normalized = Mp4EditListStripper.normalizeForWhatsAppM4a(bytes)
+            if (normalized.size.toLong() <= MAX_SOUND_ASSET_BYTES) {
+                val tempFile = File(file.parentFile, "${file.name}.tmp")
+                tempFile.writeBytes(normalized)
+                if (!tempFile.renameTo(file)) {
+                    file.writeBytes(normalized)
+                    tempFile.delete()
+                }
+            }
+        }
     }
 
     private fun resolveAssetFile(uri: Uri, mode: String): File {
@@ -339,8 +373,13 @@ class StickerContentProvider : ContentProvider() {
             METADATA_PACK_CODE -> "vnd.android.cursor.item/vnd.$AUTHORITY.metadata"
             STICKERS_CODE -> "vnd.android.cursor.dir/vnd.$AUTHORITY.stickers"
             STICKERS_ASSET_CODE -> {
-                val last = uri.lastPathSegment ?: ""
-                if (last.endsWith(".png", ignoreCase = true)) "image/png" else "image/webp"
+                val last = uri.lastPathSegment?.lowercase() ?: ""
+                when {
+                    last.endsWith(".png") -> "image/png"
+                    last.endsWith(".m4a") -> "audio/mp4"
+                    last.endsWith(".opus") -> "audio/ogg"
+                    else -> "image/webp"
+                }
             }
             else -> null
         }

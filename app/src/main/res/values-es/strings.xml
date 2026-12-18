@@ -466,4 +466,35 @@
     <string name="inspector_sticker_short_frame">Tiene fotogramas con duración menor a 8 ms (%1$d ms). WhatsApp requiere al menos 8 ms por fotograma.</string>
     <string name="inspector_sticker_too_long">La duración total supera el máximo de WhatsApp (%1$d ms &gt; 3.000 ms).</string>
     <string name="inspector_sticker_anim_in_static">El paquete es estático pero este sticker es animado (%1$d fotogramas). WhatsApp rechaza paquetes mixtos.</string>
+    <string name="inspector_sticker_sound_missing">El archivo de sonido no existe en el almacenamiento local.</string>
+    <string name="inspector_sticker_sound_empty">El archivo de sonido está vacío (0 bytes).</string>
+    <string name="inspector_sticker_sound_bad_ext">El archivo de sonido debe ser .opus o .m4a.</string>
+    <string name="inspector_sticker_sound_too_large">El sonido supera el límite de 256 KB de WhatsApp (%1$d KB &gt; 256 KB).</string>
+    <string name="inspector_sticker_sound_has_edit_list">El sonido M4A contiene un edit list (edts) incompatible con WhatsApp.</string>
+    <string name="inspector_sticker_sound_too_long">El sonido supera el límite de 10s de WhatsApp (%1$d ms &gt; 10.000 ms).</string>
+
+    <!-- Studio Añadir a Pack y Gestión de Sonido -->
+    <string name="studio_add_to_pack_cta">Añadir a un pack existente</string>
+    <string name="studio_pack_picker_title">Añadir sticker con sonido a pack</string>
+    <string name="studio_pack_picker_name_label">Nombre del sticker</string>
+    <string name="studio_pack_picker_static_to_anim_hint">Adapta la imagen estática al pack animado</string>
+    <string name="studio_pack_picker_incompatible_static">Incompatible (el pack es estático)</string>
+    <string name="studio_pack_picker_full">Pack lleno (30/30)</string>
+    <string name="studio_pack_picker_empty">Aún no tienes packs. Crea primero uno desde Explorar o Canales.</string>
+    <string name="studio_pack_saving_visual">Preparando sticker WebP 512×512…</string>
+    <string name="studio_pack_saving_audio">Codificando sonido .m4a para WhatsApp (≤ 256 KB)…</string>
+    <string name="studio_pack_saving_db">Guardando sticker en el pack…</string>
+    <string name="studio_pack_saved_title">¡Añadido a \'%1$s\'!</string>
+    <string name="studio_pack_saved_subtitle">Sincroniza el pack con WhatsApp (v2.26.48.10+) para usar este sticker con sonido en tus chats.</string>
+    <string name="studio_pack_sync_whatsapp">Sincronizar con WhatsApp</string>
+    <string name="studio_pack_view_pack">Ver pack</string>
+    <string name="studio_pack_error_no_repo">El repositorio de packs no está disponible.</string>
+    <string name="studio_pack_error_sound_too_large">El sonido codificado supera los 256 KB de WhatsApp. Prueba un recorte algo más corto.</string>
+    <string name="studio_pack_error_sound_invalid">El sonido .m4a generado no superó la validación de WhatsApp.</string>
+    <string name="inspector_sound_badge">Sticker con sonido</string>
+    <string name="inspector_sound_play">Reproducir sonido</string>
+    <string name="inspector_sound_stop">Detener sonido</string>
+    <string name="inspector_sound_remove">Quitar sonido</string>
+    <string name="pack_detail_sound_removed">Sonido eliminado del sticker</string>
+    <string name="pack_detail_sound_badge_cd">Con sonido</string>
 </resources>

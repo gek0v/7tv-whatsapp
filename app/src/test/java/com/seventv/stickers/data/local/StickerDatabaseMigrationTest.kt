@@ -75,9 +75,9 @@ class StickerDatabaseMigrationTest {
         writableDb.close()
         openHelper.close()
 
-        // Now open via Room v3 to ensure Room schema and entities load cleanly
+        // Now open via Room v4 to ensure Room schema and migrations 2->3->4 load cleanly
         val roomDb = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
 
@@ -87,8 +87,9 @@ class StickerDatabaseMigrationTest {
         val sticker = retrievedPack.stickers[0]
         assertEquals("SEVENTV", sticker.provider)
         assertEquals("stk_legacy", sticker.id)
+        assertEquals(null, sticker.soundRelativePath)
 
-        // Insert new multi-provider sticker entity at v3
+        // Insert new multi-provider sound sticker entity at v4
         val bttvSticker = StickerEntity(
             id = "stk_bttv",
             packIdentifier = "pack_v2",
@@ -98,13 +99,15 @@ class StickerDatabaseMigrationTest {
             emojis = listOf("🐱"),
             fileLength = 4096,
             sortOrder = 1,
-            provider = EmoteProvider.BETTERTTV.name
+            provider = EmoteProvider.BETTERTTV.name,
+            soundRelativePath = "sticker_packs/pack_v2/sticker_stk_bttv_sound.m4a"
         )
         roomDb.stickerDao().insertSticker(bttvSticker)
 
         val updated = roomDb.stickerPackDao().getPackByIdentifier("pack_v2")
         assertEquals(2, updated!!.stickers.size)
         assertEquals("BETTERTTV", updated.stickers[1].provider)
+        assertEquals("sticker_packs/pack_v2/sticker_stk_bttv_sound.m4a", updated.stickers[1].soundRelativePath)
 
         roomDb.close()
     }

@@ -648,6 +648,30 @@ class PacksViewModel(
         }
     }
 
+    fun onRemoveStickerSound(packIdentifier: String, stickerId: String) {
+        viewModelScope.launch {
+            val res = stickerPackRepository.removeSoundFromSticker(packIdentifier, stickerId)
+            if (res is com.seventv.stickers.core.common.result.StickerResult.Success) {
+                val refreshed = stickerPackRepository.getPack(packIdentifier)
+                if (refreshed is com.seventv.stickers.core.common.result.StickerResult.Success) {
+                    val report = StickerPackInspector.inspect(refreshed.data)
+                    _uiState.update {
+                        it.copy(
+                            selectedPackDetail = refreshed.data,
+                            packDiagnosticReport = report,
+                            stickerIssues = report.issues.associateBy { issue -> issue.stickerId },
+                            userFeedbackMessage = UiText.StringResource(R.string.pack_detail_sound_removed)
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(userFeedbackMessage = UiText.StringResource(R.string.pack_detail_sound_removed))
+                    }
+                }
+            }
+        }
+    }
+
     fun onSetStickerAsTrayIcon(packIdentifier: String, stickerId: String) {
         _uiState.update { current ->
             val detail = current.selectedPackDetail

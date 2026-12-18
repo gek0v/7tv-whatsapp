@@ -1,5 +1,7 @@
 package com.seventv.stickers.ui.components
 
+import android.media.MediaPlayer
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,12 +38,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,12 +137,26 @@ fun StickerInspectorSheet(
     onFullscreenClick: (() -> Unit)? = null,
     onShareSticker: (() -> Unit)? = null,
     onCreateWithAudio: (() -> Unit)? = null,
+    onRemoveSound: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     var simMode by remember { mutableStateOf(ChatSimulatorMode.WHATSAPP_DARK) }
     var isEmojiPickerVisible by remember { mutableStateOf(false) }
+    var isSoundPlaying by remember(sticker.id) { mutableStateOf(false) }
+    var soundPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    DisposableEffect(sticker.id) {
+        onDispose {
+            soundPlayer?.let { mp ->
+                runCatching { mp.stop() }
+                runCatching { mp.release() }
+            }
+            soundPlayer = null
+            isSoundPlaying = false
+        }
+    }
 
     val stickerFile = remember(sticker.filePath) {
         val f = File(sticker.filePath)
@@ -590,6 +609,141 @@ fun StickerInspectorSheet(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+
+            // Sound Sticker Controls (Play / Remove sound)
+            val soundFile = remember(sticker.soundFilePath) {
+                sticker.soundFilePath?.takeIf { it.isNotBlank() }?.let { path ->
+                    val f = File(path)
+                    if (f.isAbsolute && f.exists()) f else File(context.filesDir, path)
+                }
+            }
+            if (sticker.hasSound && soundFile != null && soundFile.exists()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = ElectricCyan.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = null,
+                                    tint = ElectricCyan,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.inspector_sound_badge),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ElectricCyan
+                                )
+                            }
+                            Text(
+                                text = StickerInspectorSheetDefaults.formatFileSize(soundFile.length()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    if (isSoundPlaying) {
+                                        soundPlayer?.let { mp ->
+                                            runCatching { mp.stop() }
+                                            runCatching { mp.release() }
+                                        }
+                                        soundPlayer = null
+                                        isSoundPlaying = false
+                                    } else {
+                                        soundPlayer?.let { mp ->
+                                            runCatching { mp.stop() }
+                                            runCatching { mp.release() }
+                                        }
+                                        val mp = MediaPlayer()
+                                        try {
+                                            mp.setDataSource(context, Uri.fromFile(soundFile))
+                                            mp.setOnCompletionListener {
+                                                runCatching { it.release() }
+                                                soundPlayer = null
+                                                isSoundPlaying = false
+                                            }
+                                            mp.prepare()
+                                            mp.start()
+                                            soundPlayer = mp
+                                            isSoundPlaying = true
+                                        } catch (_: Exception) {
+                                            runCatching { mp.release() }
+                                            soundPlayer = null
+                                            isSoundPlaying = false
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ElectricCyan,
+                                    contentColor = Color(0xFF0F081D)
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = if (isSoundPlaying) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isSoundPlaying) R.string.inspector_sound_stop else R.string.inspector_sound_play
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            if (onRemoveSound != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        soundPlayer?.let { mp ->
+                                            runCatching { mp.stop() }
+                                            runCatching { mp.release() }
+                                        }
+                                        soundPlayer = null
+                                        isSoundPlaying = false
+                                        onRemoveSound()
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, ErrorNeonRed.copy(alpha = 0.7f)),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.inspector_sound_remove),
+                                        color = ErrorNeonRed,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
 
             // Action: Share WebP Image
             if (onShareSticker != null) {

@@ -11,6 +11,8 @@ import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
 import com.seventv.stickers.core.common.text.UiText
+import com.seventv.stickers.core.domain.mapper.EmoteEmojiMapper
+import com.seventv.stickers.core.domain.model.StickerPack
 import com.seventv.stickers.core.media.sound.AudioInspector
 import com.seventv.stickers.core.media.sound.SoundStickerExporter
 import com.seventv.stickers.core.media.sound.SoundStickerSpecs
@@ -25,6 +27,7 @@ import com.seventv.stickers.core.network.model.toSevenTvEmote
 import com.seventv.stickers.core.network.model.toUnifiedEmote
 import com.seventv.stickers.data.repository.AggregatedEmoteCatalogRepository
 import com.seventv.stickers.data.repository.SevenTvRepository
+import com.seventv.stickers.data.repository.StickerPackRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +49,7 @@ class StudioViewModel(
     private val audioInspector: AudioInspector,
     private val voiceRecorder: VoiceRecorderController,
     private val soundStickerExporter: SoundStickerExporter,
+    private val stickerPackRepository: StickerPackRepository? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
@@ -57,6 +61,7 @@ class StudioViewModel(
 
     private var emoteSearchJob: Job? = null
     private var exportJob: Job? = null
+    private var packSaveJob: Job? = null
     private var autoStoppedHandledFile: File? = null
 
     init {
@@ -73,6 +78,14 @@ class StudioViewModel(
                 }
             }
         }
+
+        if (stickerPackRepository != null) {
+            viewModelScope.launch {
+                stickerPackRepository.observeAllPacks().collect { packs ->
+                    _uiState.update { it.copy(availablePacks = packs) }
+                }
+            }
+        }
     }
 
     fun applyVisualSelection(selection: StudioVisualSelection) {
@@ -80,7 +93,8 @@ class StudioViewModel(
             val next = current.copy(
                 visual = selection,
                 isEmotePickerOpen = false,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
             reclampAudioToVisual(next)
         }
@@ -174,7 +188,8 @@ class StudioViewModel(
         _uiState.update {
             it.copy(
                 visual = StudioVisualSelection.None,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
     }
@@ -183,7 +198,8 @@ class StudioViewModel(
         _uiState.update {
             it.copy(
                 canvasBackground = background,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
     }
@@ -192,7 +208,8 @@ class StudioViewModel(
         _uiState.update {
             it.copy(
                 loopMode = mode,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
     }
@@ -201,7 +218,8 @@ class StudioViewModel(
         _uiState.update {
             it.copy(
                 scaleMode = mode,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
     }
@@ -217,7 +235,8 @@ class StudioViewModel(
                     isLoadingAudio = true,
                     audioError = null,
                     isAudioPreviewPlaying = false,
-                    exportState = StudioExportState.Idle
+                    exportState = StudioExportState.Idle,
+                    packSaveState = StudioPackSaveState.Idle
                 )
             }
             when (val result = audioInspector.inspect(uri)) {
@@ -260,7 +279,8 @@ class StudioViewModel(
             it.copy(
                 isAudioPreviewPlaying = false,
                 audioError = null,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
         autoStoppedHandledFile = null
@@ -290,7 +310,8 @@ class StudioViewModel(
             )
             state.copy(
                 audio = ready.copy(trimStartMs = clampedStart, trimEndMs = clampedEnd),
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
     }
@@ -301,7 +322,8 @@ class StudioViewModel(
                 audio = StudioAudioSelection.None,
                 isAudioPreviewPlaying = false,
                 audioError = null,
-                exportState = StudioExportState.Idle
+                exportState = StudioExportState.Idle,
+                packSaveState = StudioPackSaveState.Idle
             )
         }
     }
@@ -473,6 +495,192 @@ class StudioViewModel(
         _uiState.update { it.copy(exportState = StudioExportState.Idle) }
     }
 
+    fun onOpenPackPicker() {
+        _uiState.update { it.copy(isPackPickerOpen = true) }
+    }
+
+    fun onDismissPackPicker() {
+        _uiState.update { it.copy(isPackPickerOpen = false) }
+    }
+
+    fun onResetPackSaveState() {
+        _uiState.update { it.copy(packSaveState = StudioPackSaveState.Idle) }
+    }
+
+    fun onAddSoundStickerToPack(targetPack: StickerPack, customName: String? = null) {
+        val repo = stickerPackRepository ?: run {
+            _uiState.update {
+                it.copy(
+                    isPackPickerOpen = false,
+                    packSaveState = StudioPackSaveState.Error(UiText.StringResource(R.string.studio_pack_error_no_repo))
+                )
+            }
+            return
+        }
+        val state = _uiState.value
+        val visual = state.visual
+        val audio = state.audio as? StudioAudioSelection.Ready ?: return
+        if (visual is StudioVisualSelection.None ||
+            state.packSaveState is StudioPackSaveState.Saving ||
+            !StudioPackCompatibility.isCompatible(targetPack, state.isVisualAnimated)
+        ) {
+            return
+        }
+
+        packSaveJob?.cancel()
+        packSaveJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isPackPickerOpen = false,
+                    isAudioPreviewPlaying = false,
+                    packSaveState = StudioPackSaveState.Saving(
+                        0.15f,
+                        UiText.StringResource(R.string.studio_pack_saving_visual)
+                    )
+                )
+            }
+
+            try {
+                val videoUri = (visual as? StudioVisualSelection.GalleryVisual)?.takeIf { it.isVideo }?.uri
+                val visualBytes = if (videoUri != null) {
+                    ByteArray(0)
+                } else {
+                    withContext(ioDispatcher) { loadVisualBytes(visual) } ?: ByteArray(0)
+                }
+                if (videoUri == null && visualBytes.isEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            packSaveState = StudioPackSaveState.Error(
+                                UiText.StringResource(R.string.studio_error_load_visual)
+                            )
+                        )
+                    }
+                    return@launch
+                }
+
+                val webpBytes = when (
+                    val webpResult = soundStickerExporter.preparePackVisualWebp(
+                        visualBytes = visualBytes,
+                        videoUri = videoUri,
+                        trimStartMs = audio.trimStartMs,
+                        trimEndMs = audio.trimEndMs,
+                        isVisualAnimated = state.isVisualAnimated,
+                        targetAnimated = targetPack.isAnimated,
+                        scaleMode = state.scaleMode
+                    )
+                ) {
+                    is StickerResult.Success -> webpResult.data
+                    is StickerResult.Failure -> {
+                        _uiState.update {
+                            it.copy(packSaveState = StudioPackSaveState.Error(mapStickerError(webpResult.error)))
+                        }
+                        return@launch
+                    }
+                }
+
+                _uiState.update {
+                    it.copy(
+                        packSaveState = StudioPackSaveState.Saving(
+                            0.55f,
+                            UiText.StringResource(R.string.studio_pack_saving_audio)
+                        )
+                    )
+                }
+
+                val soundBytes = when (
+                    val soundResult = soundStickerExporter.exportPackM4aSound(
+                        audioUri = audio.info.uri,
+                        trimStartMs = audio.trimStartMs,
+                        trimEndMs = audio.trimEndMs
+                    )
+                ) {
+                    is StickerResult.Success -> soundResult.data
+                    is StickerResult.Failure -> {
+                        _uiState.update {
+                            it.copy(packSaveState = StudioPackSaveState.Error(mapStickerError(soundResult.error)))
+                        }
+                        return@launch
+                    }
+                }
+
+                _uiState.update {
+                    it.copy(
+                        packSaveState = StudioPackSaveState.Saving(
+                            0.85f,
+                            UiText.StringResource(R.string.studio_pack_saving_db)
+                        )
+                    )
+                }
+
+                val resolvedName = customName?.trim()?.takeIf { it.isNotBlank() }
+                    ?: state.visualDisplayName
+                    ?: "Sound Sticker"
+                val emoteId = when (visual) {
+                    is StudioVisualSelection.EmoteVisual -> visual.emote.id
+                    else -> "studio_${System.currentTimeMillis()}"
+                }
+                val provider = when (visual) {
+                    is StudioVisualSelection.EmoteVisual -> visual.emote.provider
+                    else -> EmoteProvider.SEVENTV
+                }
+                val emojis = EmoteEmojiMapper.mapEmoteNameToEmojis(resolvedName)
+
+                when (
+                    val addResult = repo.addCustomStickerToPack(
+                        packIdentifier = targetPack.identifier,
+                        emoteId = emoteId,
+                        emoteName = resolvedName,
+                        webpBytes = webpBytes,
+                        soundBytes = soundBytes,
+                        soundExtension = "m4a",
+                        emojis = emojis,
+                        provider = provider
+                    )
+                ) {
+                    is StickerResult.Success -> {
+                        val refreshedPack = (repo.getPack(targetPack.identifier) as? StickerResult.Success)?.data ?: targetPack
+                        _uiState.update {
+                            it.copy(packSaveState = StudioPackSaveState.Success(refreshedPack))
+                        }
+                    }
+                    is StickerResult.Failure -> {
+                        _uiState.update {
+                            it.copy(packSaveState = StudioPackSaveState.Error(mapStickerError(addResult.error)))
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val detail = e.message ?: "unknown"
+                _uiState.update {
+                    it.copy(
+                        packSaveState = StudioPackSaveState.Error(
+                            UiText.StringResource(R.string.studio_error_unexpected, detail)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun markPackSynced(packIdentifier: String) {
+        val repo = stickerPackRepository ?: return
+        viewModelScope.launch {
+            repo.markPackSynced(packIdentifier)
+        }
+    }
+
+    private fun mapStickerError(error: StickerError): UiText {
+        return when (error) {
+            is StickerError.NativeEncodingFailed -> UiText.DynamicString(error.details)
+            is StickerError.UnsupportedFormat -> UiText.DynamicString(error.mimeType)
+            is StickerError.CorruptedSourceData -> UiText.StringResource(R.string.studio_error_corrupted)
+            is StickerError.ExceedsPackLimit -> UiText.StringResource(R.string.packs_error_max_30)
+            else -> UiText.StringResource(R.string.studio_error_export_generic)
+        }
+    }
+
     private fun reclampAudioToVisual(state: StudioUiState): StudioUiState {
         val ready = state.audio as? StudioAudioSelection.Ready ?: return state
         val (clampedStart, clampedEnd) = SoundStickerSpecs.clampTrimRange(
@@ -617,7 +825,8 @@ class StudioViewModel(
         private val emoteDownloader: EmoteDownloader? = null,
         private val audioInspector: AudioInspector,
         private val voiceRecorder: VoiceRecorderController,
-        private val soundStickerExporter: SoundStickerExporter
+        private val soundStickerExporter: SoundStickerExporter,
+        private val stickerPackRepository: StickerPackRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -628,7 +837,8 @@ class StudioViewModel(
                 emoteDownloader = emoteDownloader,
                 audioInspector = audioInspector,
                 voiceRecorder = voiceRecorder,
-                soundStickerExporter = soundStickerExporter
+                soundStickerExporter = soundStickerExporter,
+                stickerPackRepository = stickerPackRepository
             ) as T
         }
     }

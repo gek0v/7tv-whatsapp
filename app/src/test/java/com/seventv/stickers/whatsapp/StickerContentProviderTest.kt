@@ -262,8 +262,9 @@ class StickerContentProviderTest {
 
         assertNotNull(cursor)
         cursor!!.use { c ->
-            assertEquals(3, c.columnCount)
+            assertEquals(4, c.columnCount)
             assertEquals(3, c.count)
+            assertTrue(c.getColumnIndex(WhatsAppConstants.STICKER_SOUND_FILE_NAME_IN_QUERY) >= 0)
 
             // Row 0: sortOrder 0 -> stk-1, fallback emoji
             assertTrue(c.moveToNext())
@@ -289,8 +290,76 @@ class StickerContentProviderTest {
         val unknownCursor = provider.query(unknownUri, null, null, null, null)
         assertNotNull(unknownCursor)
         unknownCursor!!.use { c ->
-            assertEquals(3, c.columnCount)
+            assertEquals(4, c.columnCount)
             assertEquals(0, c.count)
+        }
+    }
+
+    @Test
+    fun queryStickers_returnsSoundFileNameWhenValidAndNullWhenMissingOrOversized() {
+        val pack = StickerPackEntity(
+            identifier = "pack-sound",
+            name = "Sound Pack",
+            publisher = "7TV",
+            trayImageRelativePath = "sticker_packs/pack-sound/tray_icon.png",
+            isAnimated = true,
+            createdAt = 1000L
+        )
+        val stickers = listOf(
+            StickerEntity(
+                id = "stk-with-sound",
+                packIdentifier = "pack-sound",
+                emoteId = "e1",
+                emoteName = "LoudEmote",
+                relativeFilePath = "sticker_packs/pack-sound/sticker_stk-with-sound.webp",
+                emojis = listOf("🔊"),
+                fileLength = 1024L,
+                sortOrder = 0,
+                soundRelativePath = "sticker_packs/pack-sound/sticker_stk-with-sound_sound.m4a"
+            ),
+            StickerEntity(
+                id = "stk-oversized-sound",
+                packIdentifier = "pack-sound",
+                emoteId = "e2",
+                emoteName = "TooBigSound",
+                relativeFilePath = "sticker_packs/pack-sound/sticker_stk-oversized-sound.webp",
+                emojis = listOf("😂"),
+                fileLength = 1024L,
+                sortOrder = 1,
+                soundRelativePath = "sticker_packs/pack-sound/sticker_stk-oversized-sound_sound.m4a"
+            ),
+            StickerEntity(
+                id = "stk-silent",
+                packIdentifier = "pack-sound",
+                emoteId = "e3",
+                emoteName = "SilentEmote",
+                relativeFilePath = "sticker_packs/pack-sound/sticker_stk-silent.webp",
+                emojis = listOf("🤫"),
+                fileLength = 1024L,
+                sortOrder = 2,
+                soundRelativePath = null
+            )
+        )
+        runBlocking {
+            db.stickerPackDao().insertPackWithStickers(pack, stickers)
+        }
+        val packDir = storageManager.getPackDirectory("pack-sound").apply { mkdirs() }
+        File(packDir, "sticker_stk-with-sound.webp").writeBytes(byteArrayOf(1, 2, 3))
+        File(packDir, "sticker_stk-oversized-sound.webp").writeBytes(byteArrayOf(1, 2, 3))
+        File(packDir, "sticker_stk-silent.webp").writeBytes(byteArrayOf(1, 2, 3))
+        File(packDir, "sticker_stk-with-sound_sound.m4a").writeBytes(ByteArray(1024))
+        File(packDir, "sticker_stk-oversized-sound_sound.m4a").writeBytes(ByteArray(260 * 1024))
+
+        val uri = Uri.parse("content://$authority/stickers/pack-sound")
+        provider.query(uri, null, null, null, null)!!.use { c ->
+            val soundCol = c.getColumnIndexOrThrow(WhatsAppConstants.STICKER_SOUND_FILE_NAME_IN_QUERY)
+            assertEquals(3, c.count)
+            assertTrue(c.moveToNext())
+            assertEquals("sticker_stk-with-sound_sound.m4a", c.getString(soundCol))
+            assertTrue(c.moveToNext())
+            assertNull(c.getString(soundCol))
+            assertTrue(c.moveToNext())
+            assertNull(c.getString(soundCol))
         }
     }
 
@@ -315,6 +384,14 @@ class StickerContentProviderTest {
         assertEquals(
             "image/png",
             provider.getType(Uri.parse("content://$authority/stickers_asset/pack-1/tray_icon.png"))
+        )
+        assertEquals(
+            "audio/mp4",
+            provider.getType(Uri.parse("content://$authority/stickers_asset/pack-1/sticker_1_sound.m4a"))
+        )
+        assertEquals(
+            "audio/ogg",
+            provider.getType(Uri.parse("content://$authority/stickers_asset/pack-1/sticker_1_sound.opus"))
         )
         assertNull(
             provider.getType(Uri.parse("content://$authority/unsupported_path"))

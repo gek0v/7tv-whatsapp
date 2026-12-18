@@ -22,9 +22,11 @@ import androidx.core.content.FileProvider
 import com.seventv.stickers.R
 import com.seventv.stickers.core.common.result.StickerError
 import com.seventv.stickers.core.common.result.StickerResult
+import com.seventv.stickers.core.media.StickerMediaPipeline
 import com.seventv.stickers.core.media.animated.DefaultFrameExtractor
 import com.seventv.stickers.core.media.animated.FrameExtractor
 import com.seventv.stickers.core.media.model.AnimationFrame
+import com.seventv.stickers.core.media.model.RawMediaInput
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,18 +66,39 @@ interface SoundStickerExporter {
         background = background,
         loopMode = loopMode,
         scaleMode = scaleMode,
+        videoUri = videoUri,
+        preExtractedFrames = preExtractedFrames,
         onProgress = onProgress
     )
+
+    suspend fun exportPackM4aSound(
+        audioUri: Uri,
+        trimStartMs: Long,
+        trimEndMs: Long
+    ): StickerResult<ByteArray> = StickerResult.Failure(StickerError.UnsupportedFormat("Not implemented"))
+
+    suspend fun preparePackVisualWebp(
+        visualBytes: ByteArray,
+        videoUri: Uri? = null,
+        trimStartMs: Long = 0L,
+        trimEndMs: Long = 3_000L,
+        isVisualAnimated: Boolean,
+        targetAnimated: Boolean,
+        scaleMode: StudioScaleMode = StudioScaleMode.CONTAIN
+    ): StickerResult<ByteArray> = StickerResult.Failure(StickerError.UnsupportedFormat("Not implemented"))
 }
 
 /**
  * Pure Android MediaCodec + MediaExtractor + MediaMuxer pipeline that produces a square 512x512
- * H.264/AAC MP4 compatible with WhatsApp's native "Create Sticker" gallery import for Sound Stickers.
+ * H.264/AAC MP4 compatible with WhatsApp's native "Create Sticker" gallery import for Sound Stickers,
+ * as well as WhatsApp-compliant `.m4a` sound files (<= 256 KB, <= 10s, no `edts` edit list) and WebP
+ * visuals for native sticker packs.
  */
 class DefaultSoundStickerExporter(
     private val context: Context,
     private val frameExtractor: FrameExtractor = DefaultFrameExtractor(),
     private val videoFrameExtractor: VideoFrameExtractor = AndroidVideoFrameExtractor(context),
+    private val mediaPipeline: StickerMediaPipeline = StickerMediaPipeline(),
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : SoundStickerExporter {
 
@@ -254,6 +277,133 @@ class DefaultSoundStickerExporter(
         } finally {
             tempVideo.delete()
             tempAudio.delete()
+        }
+    }
+
+    override suspend fun exportPackM4aSound(
+        audioUri: Uri,
+        trimStartMs: Long,
+        trimEndMs: Long
+    ): StickerResult<ByteArray> = withContext(dispatcher) {
+        var clampedEndMs = trimEndMs.coerceAtMost(trimStartMs + SoundStickerSpecs.PACK_SOUND_SAFE_MAX_DURATION_MS)
+        if (clampedEndMs - trimStartMs < 250L) {
+            return@withContext StickerResult.Failure(StickerError.CorruptedSourceData)
+        }
+
+        val studioDir = File(context.cacheDir, "sound_studio").apply { mkdirs() }
+        val tempAudio = File(studioDir, "pack_snd_${UUID.randomUUID().toString().take(8)}.m4a")
+        try {
+            val bitrates = intArrayOf(
+                SoundStickerSpecs.PACK_SOUND_BITRATE,
+                SoundStickerSpecs.PACK_SOUND_FALLBACK_BITRATE
+            )
+            var lastValidBytes: ByteArray? = null
+            for (bitrate in bitrates) {
+                var attemptEndMs = clampedEndMs
+                repeat(2) {
+                    if (tempAudio.exists()) tempAudio.delete()
+                    encodeTrimmedAudioTrack(
+                        audioUri = audioUri,
+                        trimStartMs = trimStartMs,
+                        trimEndMs = attemptEndMs,
+                        outputFile = tempAudio,
+                        dstChannels = SoundStickerSpecs.PACK_SOUND_CHANNEL_COUNT,
+                        bitrate = bitrate
+                    )
+                    if (!tempAudio.exists() || tempAudio.length() <= 0L) return@repeat
+                    val rawBytes = tempAudio.readBytes()
+                    val strippedBytes = Mp4EditListStripper.normalizeForWhatsAppM4a(rawBytes)
+                    if (!Mp4EditListStripper.isMp4Container(strippedBytes) || Mp4EditListStripper.hasEditList(strippedBytes)) {
+                        return@withContext StickerResult.Failure(
+                            StickerError.NativeEncodingFailed(context.getString(R.string.studio_pack_error_sound_invalid))
+                        )
+                    }
+                    val actualDurationMs = Mp4EditListStripper.readDurationMs(strippedBytes)
+                    if (actualDurationMs > SoundStickerSpecs.PACK_SOUND_MAX_DURATION_MS) {
+                        val overshoot = (actualDurationMs - SoundStickerSpecs.PACK_SOUND_SAFE_MAX_DURATION_MS).coerceAtLeast(150L)
+                        attemptEndMs = (attemptEndMs - overshoot).coerceAtLeast(trimStartMs + 250L)
+                        return@repeat
+                    }
+                    lastValidBytes = strippedBytes
+                    if (strippedBytes.size <= SoundStickerSpecs.PACK_SOUND_MAX_BYTES) {
+                        return@withContext StickerResult.Success(strippedBytes)
+                    }
+                }
+            }
+
+            if (lastValidBytes != null && lastValidBytes.size > SoundStickerSpecs.PACK_SOUND_MAX_BYTES) {
+                StickerResult.Failure(
+                    StickerError.NativeEncodingFailed(context.getString(R.string.studio_pack_error_sound_too_large))
+                )
+            } else {
+                StickerResult.Failure(
+                    StickerError.NativeEncodingFailed(context.getString(R.string.studio_pack_error_sound_invalid))
+                )
+            }
+        } catch (e: OutOfMemoryError) {
+            StickerResult.Failure(
+                StickerError.NativeEncodingFailed(context.getString(R.string.studio_muxer_oom))
+            )
+        } catch (e: Exception) {
+            StickerResult.Failure(
+                StickerError.NativeEncodingFailed(
+                    e.message ?: context.getString(R.string.studio_error_export_generic)
+                )
+            )
+        } finally {
+            tempAudio.delete()
+        }
+    }
+
+    override suspend fun preparePackVisualWebp(
+        visualBytes: ByteArray,
+        videoUri: Uri?,
+        trimStartMs: Long,
+        trimEndMs: Long,
+        isVisualAnimated: Boolean,
+        targetAnimated: Boolean,
+        scaleMode: StudioScaleMode
+    ): StickerResult<ByteArray> = withContext(dispatcher) {
+        val stagingDir = File(context.cacheDir, "sound_studio/pack_vis_${UUID.randomUUID().toString().take(8)}").apply {
+            mkdirs()
+        }
+        try {
+            val cropToFill = scaleMode == StudioScaleMode.CROP
+            val processedResult = if (videoUri != null) {
+                val maxVideoDur = (trimEndMs - trimStartMs).coerceIn(250L, 3_000L)
+                when (
+                    val extracted = videoFrameExtractor.extractFrames(
+                        uri = videoUri,
+                        startMs = trimStartMs,
+                        maxDurationMs = maxVideoDur
+                    )
+                ) {
+                    is StickerResult.Success -> mediaPipeline.processAnimationFrames(
+                        frames = extracted.data.frames,
+                        outputDir = stagingDir,
+                        targetAnimated = targetAnimated,
+                        cropToFill = cropToFill
+                    )
+                    is StickerResult.Failure -> return@withContext extracted
+                }
+            } else {
+                if (visualBytes.isEmpty()) {
+                    return@withContext StickerResult.Failure(StickerError.CorruptedSourceData)
+                }
+                mediaPipeline.processSticker(
+                    input = RawMediaInput(bytes = visualBytes, isAnimated = isVisualAnimated),
+                    outputDir = stagingDir,
+                    targetAnimated = targetAnimated,
+                    cropToFill = cropToFill
+                )
+            }
+
+            when (processedResult) {
+                is StickerResult.Success -> StickerResult.Success(processedResult.data.file.readBytes())
+                is StickerResult.Failure -> processedResult
+            }
+        } finally {
+            stagingDir.deleteRecursively()
         }
     }
 
@@ -491,7 +641,9 @@ class DefaultSoundStickerExporter(
         audioUri: Uri,
         trimStartMs: Long,
         trimEndMs: Long,
-        outputFile: File
+        outputFile: File,
+        dstChannels: Int = SoundStickerSpecs.AUDIO_CHANNEL_COUNT,
+        bitrate: Int = SoundStickerSpecs.AUDIO_BITRATE
     ) {
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
@@ -534,7 +686,7 @@ class DefaultSoundStickerExporter(
             val trimStartUs = trimStartMs * 1000L
             val trimEndUs = trimEndMs * 1000L
             val targetDurationMs = trimEndMs - trimStartMs
-            val targetStereoFrames = (targetDurationMs * SoundStickerSpecs.AUDIO_SAMPLE_RATE) / 1000L
+            val targetFrames = (targetDurationMs * SoundStickerSpecs.AUDIO_SAMPLE_RATE) / 1000L
 
             // Pre-roll seek by 250ms so frame-accurate trimming after decoding doesn't miss initial transient
             extractor.seekTo(((trimStartMs - 250L).coerceAtLeast(0L)) * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
@@ -547,10 +699,10 @@ class DefaultSoundStickerExporter(
             val aacFormat = MediaFormat.createAudioFormat(
                 MediaFormat.MIMETYPE_AUDIO_AAC,
                 SoundStickerSpecs.AUDIO_SAMPLE_RATE,
-                SoundStickerSpecs.AUDIO_CHANNEL_COUNT
+                dstChannels
             ).apply {
                 setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-                setInteger(MediaFormat.KEY_BIT_RATE, SoundStickerSpecs.AUDIO_BITRATE)
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
                 setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 32 * 1024)
             }
 
@@ -563,11 +715,11 @@ class DefaultSoundStickerExporter(
             var decoderDone = false
             var encoderInputDone = false
             var encoderDone = false
-            var encodedStereoFramesWritten = 0L
+            var encodedFramesWritten = 0L
 
             val decInfo = MediaCodec.BufferInfo()
             val encInfo = MediaCodec.BufferInfo()
-            val pendingStereoShorts = ArrayDeque<Short>()
+            val pendingSamples = ArrayDeque<Short>()
 
             while (!encoderDone) {
                 // 1. Feed compressed packets into Decoder
@@ -631,14 +783,15 @@ class DefaultSoundStickerExporter(
                                         val endShort = keepEndFrames * srcChannels
                                         if (endShort > startShort) {
                                             val slice = allShorts.copyOfRange(startShort, endShort)
-                                            val resampled = SoundStickerSpecs.resamplePcmToStereo(
+                                            val resampled = SoundStickerSpecs.resamplePcm(
                                                 input = slice,
                                                 inputCount = slice.size,
                                                 srcSampleRate = srcSampleRate,
-                                                srcChannels = srcChannels
+                                                srcChannels = srcChannels,
+                                                dstChannels = dstChannels
                                             )
                                             for (s in resampled) {
-                                                pendingStereoShorts.addLast(s)
+                                                pendingSamples.addLast(s)
                                             }
                                         }
                                     }
@@ -654,31 +807,35 @@ class DefaultSoundStickerExporter(
 
                 // 3. Feed resampled PCM shorts into AAC Encoder
                 if (!encoderInputDone) {
-                    val remainingFrames = (targetStereoFrames - encodedStereoFramesWritten).coerceAtLeast(0L)
-                    val shouldFeed = pendingStereoShorts.size >= 2 || decoderDone || remainingFrames == 0L
+                    val remainingFrames = (targetFrames - encodedFramesWritten).coerceAtLeast(0L)
+                    val shouldFeed = pendingSamples.size >= dstChannels || decoderDone || remainingFrames == 0L
                     if (shouldFeed) {
                         val encInIdx = encoder.dequeueInputBuffer(CODEC_TIMEOUT_US)
                         if (encInIdx >= 0) {
                             val encBuf = encoder.getInputBuffer(encInIdx)!!
                             encBuf.clear()
 
-                            if ((decoderDone && pendingStereoShorts.size < 2) || remainingFrames == 0L) {
+                            if ((decoderDone && pendingSamples.size < dstChannels) || remainingFrames == 0L) {
                                 encoder.queueInputBuffer(encInIdx, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                 encoderInputDone = true
                             } else {
-                                val maxShortsCapacity = (encBuf.capacity() / 2) and 1.inv() // even short count (stereo)
-                                val maxAllowedShorts = (remainingFrames * 2L).coerceAtMost(maxShortsCapacity.toLong()).toInt()
-                                val toWriteShorts = minOf(pendingStereoShorts.size and 1.inv(), maxAllowedShorts)
-                                val chunk = ShortArray(toWriteShorts) { pendingStereoShorts.removeFirst() }
+                                val totalShortsInBuf = encBuf.capacity() / 2
+                                val maxShortsCapacity = totalShortsInBuf - (totalShortsInBuf % dstChannels)
+                                val maxAllowedShorts = (remainingFrames * dstChannels.toLong())
+                                    .coerceAtMost(maxShortsCapacity.toLong()).toInt()
+                                val alignedPending = pendingSamples.size - (pendingSamples.size % dstChannels)
+                                val toWriteShorts = minOf(alignedPending, maxAllowedShorts)
+                                val chunk = ShortArray(toWriteShorts) { pendingSamples.removeFirst() }
                                 SoundStickerSpecs.applyPcmEdgeFade(
                                     stereoSamples = chunk,
-                                    stereoFrameOffset = encodedStereoFramesWritten,
-                                    totalTargetStereoFrames = targetStereoFrames
+                                    stereoFrameOffset = encodedFramesWritten,
+                                    totalTargetStereoFrames = targetFrames,
+                                    channels = dstChannels
                                 )
                                 encBuf.order(ByteOrder.LITTLE_ENDIAN)
                                 encBuf.asShortBuffer().put(chunk)
-                                val ptsUs = (encodedStereoFramesWritten * 1_000_000L) / SoundStickerSpecs.AUDIO_SAMPLE_RATE
-                                encodedStereoFramesWritten += (toWriteShorts / 2)
+                                val ptsUs = (encodedFramesWritten * 1_000_000L) / SoundStickerSpecs.AUDIO_SAMPLE_RATE
+                                encodedFramesWritten += (toWriteShorts / dstChannels)
                                 encoder.queueInputBuffer(encInIdx, 0, toWriteShorts * 2, ptsUs, 0)
                             }
                         }

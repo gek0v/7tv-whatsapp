@@ -70,6 +70,18 @@ class StickerMediaPipeline(
     suspend fun processSticker(
         input: RawMediaInput,
         outputDir: File
+    ): StickerResult<ProcessedSticker> = processSticker(
+        input = input,
+        outputDir = outputDir,
+        targetAnimated = input.isAnimated,
+        cropToFill = false
+    )
+
+    suspend fun processSticker(
+        input: RawMediaInput,
+        outputDir: File,
+        targetAnimated: Boolean,
+        cropToFill: Boolean = false
     ): StickerResult<ProcessedSticker> = withContext(dispatcher) {
         if (input.bytes.isEmpty()) {
             return@withContext StickerResult.Failure(StickerError.CorruptedSourceData)
@@ -77,10 +89,33 @@ class StickerMediaPipeline(
         processingSemaphore.withPermit {
             outputDir.mkdirs()
 
-            if (!input.isAnimated) {
-                processStaticInternal(input.bytes, outputDir)
+            if (!targetAnimated) {
+                processStaticInternal(input.bytes, outputDir, cropToFill)
             } else {
-                processAnimatedInternal(input.bytes, outputDir)
+                processAnimatedInternal(input.bytes, outputDir, cropToFill)
+            }
+        }
+    }
+
+    /**
+     * Processes pre-extracted [frames] (e.g. from a gallery video) into a WhatsApp-compliant
+     * static or animated WebP sticker. Recycles [frames] once encoding finishes.
+     */
+    suspend fun processAnimationFrames(
+        frames: List<AnimationFrame>,
+        outputDir: File,
+        targetAnimated: Boolean,
+        cropToFill: Boolean = false
+    ): StickerResult<ProcessedSticker> = withContext(dispatcher) {
+        if (frames.isEmpty()) {
+            return@withContext StickerResult.Failure(StickerError.CorruptedSourceData)
+        }
+        processingSemaphore.withPermit {
+            outputDir.mkdirs()
+            if (!targetAnimated) {
+                processStaticFromFrames(frames, outputDir, cropToFill)
+            } else {
+                processAnimatedFromFrames(frames, outputDir, cropToFill)
             }
         }
     }
@@ -157,14 +192,22 @@ class StickerMediaPipeline(
 
     private fun processStaticInternal(
         bytes: ByteArray,
-        outputDir: File
+        outputDir: File,
+        cropToFill: Boolean = false
     ): StickerResult<ProcessedSticker> {
         val extractResult = frameExtractor.extractFrames(bytes)
         val frames = when (extractResult) {
             is StickerResult.Success -> extractResult.data
             is StickerResult.Failure -> return StickerResult.Failure(StickerError.CorruptedSourceData)
         }
+        return processStaticFromFrames(frames, outputDir, cropToFill)
+    }
 
+    private fun processStaticFromFrames(
+        frames: List<AnimationFrame>,
+        outputDir: File,
+        cropToFill: Boolean = false
+    ): StickerResult<ProcessedSticker> {
         if (frames.isEmpty()) {
             return StickerResult.Failure(StickerError.CorruptedSourceData)
         }
@@ -182,7 +225,7 @@ class StickerMediaPipeline(
 
         val targetFile = File(outputDir, "${UUID.randomUUID()}.webp")
         return try {
-            val normalized = normalizer.normalizeToStickerCanvas(sourceBitmap)
+            val normalized = normalizer.normalizeToStickerCanvas(sourceBitmap, cropToFill)
             try {
                 val compressResult = sizeOptimizer.compressStaticWebP(normalized, targetFile)
                 when (compressResult) {
@@ -236,14 +279,22 @@ class StickerMediaPipeline(
 
     private fun processAnimatedInternal(
         bytes: ByteArray,
-        outputDir: File
+        outputDir: File,
+        cropToFill: Boolean = false
     ): StickerResult<ProcessedSticker> {
         val extractResult = frameExtractor.extractFrames(bytes)
         val rawFrames = when (extractResult) {
             is StickerResult.Success -> extractResult.data
             is StickerResult.Failure -> return StickerResult.Failure(StickerError.CorruptedSourceData)
         }
+        return processAnimatedFromFrames(rawFrames, outputDir, cropToFill)
+    }
 
+    private fun processAnimatedFromFrames(
+        rawFrames: List<AnimationFrame>,
+        outputDir: File,
+        cropToFill: Boolean = false
+    ): StickerResult<ProcessedSticker> {
         if (rawFrames.isEmpty()) {
             return StickerResult.Failure(StickerError.CorruptedSourceData)
         }
@@ -268,7 +319,7 @@ class StickerMediaPipeline(
             var lastExceededSize = 0L
 
             // Tier 1: Primary adaptive compression loop at <= 30 fps
-            val primaryResult = tryEncodeFrameSequence(currentFrames, outputDir)
+            val primaryResult = tryEncodeFrameSequence(currentFrames, outputDir, cropToFill = cropToFill)
             if (primaryResult is TryEncodeResult.Success) {
                 recycleFrames(currentFrames)
                 isFramesRecycled = true
@@ -289,7 +340,8 @@ class StickerMediaPipeline(
                 val secondaryResult = tryEncodeFrameSequence(
                     frames = currentFrames,
                     outputDir = outputDir,
-                    customQualitySteps = ANIMATED_QUALITY_STEPS_TIER2
+                    customQualitySteps = ANIMATED_QUALITY_STEPS_TIER2,
+                    cropToFill = cropToFill
                 )
                 if (secondaryResult is TryEncodeResult.Success) {
                     recycleFrames(currentFrames)
@@ -312,7 +364,8 @@ class StickerMediaPipeline(
                 val tertiaryResult = tryEncodeFrameSequence(
                     frames = currentFrames,
                     outputDir = outputDir,
-                    customQualitySteps = ANIMATED_QUALITY_STEPS_TIER3
+                    customQualitySteps = ANIMATED_QUALITY_STEPS_TIER3,
+                    cropToFill = cropToFill
                 )
                 if (tertiaryResult is TryEncodeResult.Success) {
                     recycleFrames(currentFrames)
@@ -332,7 +385,8 @@ class StickerMediaPipeline(
                 val tier4Result = tryEncodeFrameSequence(
                     frames = currentFrames,
                     outputDir = outputDir,
-                    customQualitySteps = ANIMATED_QUALITY_STEPS_TIER4
+                    customQualitySteps = ANIMATED_QUALITY_STEPS_TIER4,
+                    cropToFill = cropToFill
                 )
                 if (tier4Result is TryEncodeResult.Success) {
                     recycleFrames(currentFrames)
@@ -377,7 +431,8 @@ class StickerMediaPipeline(
                 val failSafeResult = tryEncodeFrameSequence(
                     frames = failSafeFrames,
                     outputDir = outputDir,
-                    customQualitySteps = ANIMATED_QUALITY_STEPS_FAILSAFE
+                    customQualitySteps = ANIMATED_QUALITY_STEPS_FAILSAFE,
+                    cropToFill = cropToFill
                 )
                 if (failSafeResult is TryEncodeResult.Success) {
                     recycleFrames(failSafeFrames)
@@ -434,12 +489,13 @@ class StickerMediaPipeline(
     private fun tryEncodeFrameSequence(
         frames: List<AnimationFrame>,
         outputDir: File,
-        customQualitySteps: FloatArray? = null
+        customQualitySteps: FloatArray? = null,
+        cropToFill: Boolean = false
     ): TryEncodeResult {
         val normalizedBitmaps = mutableListOf<Bitmap>()
         try {
             for (frame in frames) {
-                normalizedBitmaps.add(normalizer.normalizeToStickerCanvas(frame.bitmap))
+                normalizedBitmaps.add(normalizer.normalizeToStickerCanvas(frame.bitmap, cropToFill))
             }
 
             val bitmapsArray = normalizedBitmaps.toTypedArray()

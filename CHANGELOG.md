@@ -2,6 +2,23 @@
 
 All notable changes to **7TV Stickers for WhatsApp** are documented in this file.
 
+## [v1.6.0] - 2026-12-18
+
+### Added
+- **Official WhatsApp Sound Stickers (`sticker_sound_file_name`):**
+  - Full integration with WhatsApp's Sound Stickers specification (WhatsApp `2.26.48.10+`): `StickerContentProvider` now exposes the 4th `sticker_sound_file_name` column and serves `audio/mp4` (`.m4a`) / `audio/ogg` (`.opus`) assets.
+  - Upgraded Room database to **v4** (`MIGRATION_3_4`) with `soundRelativePath` persistence, atomic sound file storage (`DefaultStickerStorageManager`), and pack-merge sound copying.
+  - **Studio → Add to Existing Pack:** After creating a sticker with audio in Sticker Studio, users can add it directly into any existing pack (or create a new pack) alongside its `512 × 512` WebP and WhatsApp-compliant `≤ 256 KB` / `≤ 10 s` AAC `.m4a` track, and jump straight to WhatsApp pack sync.
+  - **Pack Inspector & Playback Controls:** Sticker tiles display a sound badge, and `StickerInspectorSheet` supports playing, stopping, and removing sticker audio.
+  - Extended `StickerPackInspector` with sound file validation (`≤ 256 KB`, `≤ 10,000 ms`, no `edts` edit list).
+
+### Fixed
+- **Canonical M4A Normalization for WhatsApp (`Mp4EditListStripper`):**
+  - Rewrites Android `MediaMuxer` `.m4a` output (`mp42`, QuickTime `moov/meta`, 64-bit `co64`, 64-bit `mdat` header) into canonical fast-start iTunes `M4A ` (`M4A ` / `isom` / `iso2`, 32-bit `stco`, 8-byte `mdat`, no `edts` / `moov/meta`) with exact chunk-offset adjustment and AAC duration clamp (`≤ 10,000 ms`).
+  - `StickerContentProvider` automatically normalizes legacy `.m4a` sound files on read before serving them to WhatsApp.
+- **Android 15/16 16 KB Page-Size Compatibility (`CMakeLists.txt`):**
+  - Linked `libseven_tv_webp.so` with `-Wl,-z,max-page-size=16384` so APK builds pass `zipalign -P 16` without Android 15/16 compatibility warnings.
+
 ## [v1.5.2] - 2026-12-13
 
 ### Fixed & Improved
